@@ -1651,3 +1651,5 @@ main.shell.forge-full{position:fixed;inset:0;height:100dvh;min-height:0;overflow
 @media(max-height:500px){.tfm-header .world-logo{max-height:28px;}.tfm-header h1{padding:3px;}.tfm-content{padding:8px;}}
 
 .tfm-paper{background-color:#0a2234;}
+
+.tfm-help-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:none;font-size:.75rem;}.tfm-help-tools button{min-height:30px;color:#d6edf9;background:#12354a;border:1px solid #518fae;border-radius:4px;padding:4px 8px;}.tfm-help-tools label{display:flex;align-items:center;gap:4px;}.tfm-dialog .tfm-manual{height:auto;flex:1;}.tfm-grid[data-diagram=double]>.inner:nth-child(7){outline:2px solid #ffd08a;}.tfm-grid[data-diagram=double]>.inner:is(:nth-child(8),:nth-child(9),:nth-child(12),:nth-child(17)){border-color:#8be0aa;}
