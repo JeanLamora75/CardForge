@@ -337,6 +337,27 @@ async function immersiveScreens(){
 
 
     await page.locator(".forge-command").filter({hasText:/Règles|Rules/i}).click();await page.locator(".context-page,.tfm-manual,.sd-manual").waitFor();
+    if(id==="gridcannon"){
+      const manual=page.locator(".tfm-manual"),toggles=manual.locator(".tfm-chapter-toggle");
+      assert.equal(await toggles.count(),9);
+      assert.equal(await manual.locator(".tfm-page-link:visible").count(),0);
+      await toggles.nth(0).click();await toggles.nth(1).click();
+      assert.equal(await manual.locator(".tfm-chapter-toggle[aria-expanded=true]").count(),1);
+      await toggles.nth(0).click();await manual.locator(".tfm-page-link:visible").first().click();
+      for(let n=0;n<33;n++){
+        await page.evaluate(()=>document.fonts.ready);
+        for(const img of await manual.locator(".tfm-content img").all())await img.evaluate(i=>i.decode());
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const m=await manual.evaluate(el=>{const content=el.querySelector(".tfm-content"),dock=el.querySelector(".tfm-dock"),r=dock.getBoundingClientRect();return {density:content.dataset.density,overflow:content.dataset.overflow,extra:content.scrollHeight-content.clientHeight,scrollWidth:content.scrollWidth,width:content.clientWidth,bottom:r.bottom,font:parseFloat(getComputedStyle(content).fontSize)};});
+        assert.ok(["normal","compact","adjusted"].includes(m.density),JSON.stringify(m));
+        assert.ok(m.extra<=1||m.density==="adjusted",JSON.stringify(m));
+        assert.ok(m.scrollWidth<=m.width+1&&m.bottom<=viewport.height+1&&m.font>=16,JSON.stringify({viewport,n,locale,m}));
+        if(n===8&&viewport.height>=844&&viewport.width>=390)assert.ok(m.extra<=1,"Singularities page must fit on standard portrait");
+        assert.match(await manual.locator(".tfm-pagination").textContent(),new RegExp("Page "+(n+1)+"/33"));
+        if(n<32)await manual.locator(".tfm-nav button").last().click();
+      }
+    }
+
    }
    await context.setOffline(true);
    await page.goto(HOST+"#settings");await page.reload();await page.locator('[data-settings-category="audio"]').click();
@@ -505,8 +526,9 @@ async function journey(locale,mobile){
         const dialog=page.locator('.tf-game-help');
         await interact(page,help,mobile);await dialog.waitFor({state:'visible'});
         await dialog.locator('.tfm-manual').waitFor({state:'visible'});
-        await dialog.locator('.tfm-toc button').first().click();
-        assert.match(await dialog.locator('.tfm-paper footer').textContent(),/Page 1\/33/);
+        await dialog.locator('.tfm-chapter-toggle').first().click();
+        await dialog.locator('.tfm-page-link:visible').first().click();
+        assert.match(await dialog.locator('.tfm-pagination').textContent(),/Page 1\/33/);
         await interact(page,dialog.locator('.tf-dialog-close'),mobile);
         await dialog.waitFor({state:'hidden'});
         assert.deepEqual(await readSaved(page,game.id),before,'closing help must not change save');
@@ -1080,11 +1102,13 @@ async function journey(locale,mobile){
       await offline.goto(HOST+'#game/gridcannon/rules');
       const tfBook=offline.locator('.tfm-manual');
       await tfBook.waitFor();
-      assert.equal(await tfBook.locator('.tfm-toc button').count(),33);
-      await tfBook.locator('.tfm-toc button').first().click();
+      assert.equal(await tfBook.locator('.tfm-chapter-toggle').count(),9);
+      assert.equal(await tfBook.locator('.tfm-page-link').count(),33);
+      await tfBook.locator('.tfm-chapter-toggle').first().click();
+      await tfBook.locator('.tfm-page-link:visible').first().click();
       for(let n=0;n<33;n++){
         for(const img of await tfBook.locator('img').all())await img.evaluate(i=>i.decode());
-        assert.match(await tfBook.locator('.tfm-paper footer').textContent(),new RegExp('Page '+(n+1)+'/33'));
+        assert.match(await tfBook.locator('.tfm-pagination').textContent(),new RegExp('Page '+(n+1)+'/33'));
         assert.ok(await tfBook.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.right<=innerWidth+1;}),'Thunderfighter manual stays in viewport');
         assert.ok(await tfBook.locator('.tfm-tip').count());
         if(n<32)await tfBook.locator('.tfm-nav button').last().click();
