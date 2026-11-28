@@ -44,3 +44,33 @@ Reprendre le contrat de navigation de SkydeckRulebook sans reprendre son parchem
 
 ## Sources et limites
 Référentiel game-rules/gridcannon.md §68 et moteur src/games/gridcannon/engine.ts ; card-view, Board et persistent-game-session ; modèle SkydeckRulebook et skydeck-manual. Les conventions de secours, ordre de réinsertion, simultanéité et assistance Undo sont propres à l'adaptation ou précisions de celle-ci. Pas de nouvelle consultation externe de la publication originale ni de validation juridique. CI non exécutée. BMAD résolu manuellement sans uv ; Camille adaptée de SMN à CardForge.
+
+## V2 — Ajustement des pages et sommaire
+Validation porteur : 28 novembre 2026.
+
+- TF-RULES-34 : Bandeau du plateau.
+- TF-RULES-35 : Retour immersif.
+- TF-RULES-36 : Titre compact.
+- TF-RULES-37 : Encadrement proportionné.
+- TF-RULES-38 : Sommaire neuf chapitres dépliables.
+- TF-RULES-39 : Un seul chapitre ouvert.
+- TF-RULES-40 : Illustration déplacée en page 1.
+- TF-RULES-41 : Mesurer hauteur réelle.
+- TF-RULES-42 : Modes normal compact ajusté.
+- TF-RULES-43 : Réduire espaces décoratifs.
+- TF-RULES-44 : Adapter illustrations.
+- TF-RULES-45 : Préserver lisibilité.
+- TF-RULES-46 : Supprimer petits défilements.
+- TF-RULES-47 : Défilement de secours.
+- TF-RULES-48 : Barres de défilement thématiques.
+- TF-RULES-49 : Typographie du jeu.
+- TF-RULES-50 : Encadrements authentiques.
+- TF-RULES-51 : Conseil tactique compact.
+- TF-RULES-52 : Navigation cockpit.
+- TF-RULES-53 : Pagination intégrée.
+- TF-RULES-54 : 33 pages et textes inchangés.
+- TF-RULES-55 : FR/EN.
+- TF-RULES-56 : Aide en partie et offline.
+- TF-RULES-57 : Recette 33 pages × 8 résolutions × 2 langues.
+
+Mesurer le contenu réel après chargement des images et polices, essayer les trois densités dans l’ordre, conserver la taille du texte et autoriser le défilement si nécessaire. Sommaire replié initialement ; un chapitre ouvert au maximum. Aucun changement des règles ni du manuscrit. Pas de nouvelles ressources. Tests de recette à exécuter ; aucun uv.
