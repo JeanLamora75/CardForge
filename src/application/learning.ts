@@ -56,6 +56,11 @@ export function createTutorialSession<State, Action, Setup>(
     getState: (): State => structuredClone(state),
     getLegalActions: (): readonly Action[] => engine.getLegalActions(state),
     canUndo: () => previous !== null,
+    abandon: async ():Promise<TransitionResult<State>>=>{
+      const candidate={...structuredClone(state),outcome:'abandoned'} as State;
+      if((state as {outcome?:string}).outcome!=='in-progress'||!engine.validateState(candidate).valid)return {accepted:false,state:structuredClone(state),reason:'No active mission'};
+      state=candidate;previous=null;return {accepted:true,state:structuredClone(state)};
+    },
     undo: async (): Promise<TransitionResult<State>> => {
       if(previous===null)return {accepted:false,state:structuredClone(state),reason:"No reversible order"};
       state=structuredClone(previous);previous=null;
