@@ -110,7 +110,7 @@ function createPersistentSession<State, Action, Setup>(
         try {
           const live=await storage.readGame<State>(saved.gameId);
           if(!live || live.sessionId!==saved.sessionId || JSON.stringify(live.state)!==JSON.stringify(current)) throw new GameRestoreError('Save changed before undo');
-          await storage.commit({save:{...saved,state:candidate}});
+          await storage.commit({save:{...saved,state:candidate},expectedState:structuredClone(current)});
         } catch(error) {status='error';throw error;}
         current=candidate;previous=null;status='saved';
         return {accepted:true,state:structuredClone(current)};
