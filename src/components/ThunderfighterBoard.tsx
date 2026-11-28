@@ -77,6 +77,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const [state, setState] = useState<ThunderfighterState | null>(null);
   const [legal, setLegal] = useState<readonly ThunderfighterAction[]>([]);
   const [selection, setSelection] = useState<ThunderfighterAction | null>(null);
+  const [aim,setAim]=useState<BoardTarget|null>(null);
   const [busy, setBusy] = useState(true);
   const [undoNotice,setUndoNotice]=useState(false);
   const [effect,setEffect]=useState<{kind:string;serial:number;shots:ThunderShot[];action:ThunderfighterAction["type"]}|null>(null);
@@ -96,7 +97,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const specialTrigger=useRef<HTMLButtonElement|null>(null);
   const en=language==="en";
   useEffect(()=>{if(selection)confirmButton.current?.focus();},[selection]);
-  function cancelSelection(){setSelection(null);setTargetChoice(null);setSpecial(null);const trigger=special?specialTrigger.current:actionTrigger.current;requestAnimationFrame(()=>trigger?.isConnected&&trigger.focus());}
+  function cancelSelection(){setAim(null);setSelection(null);setTargetChoice(null);setSpecial(null);const trigger=special?specialTrigger.current:actionTrigger.current;requestAnimationFrame(()=>trigger?.isConnected&&trigger.focus());}
   const [inspected,setInspected]=useState<string|null>(null);
   const inspectTrigger=useRef<HTMLElement|null>(null);
   function closeInspect(){setInspected(null);requestAnimationFrame(()=>inspectTrigger.current?.focus());}
@@ -176,6 +177,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     return action.type==="draw-card" || action.type==="skip-replacement" || action.type==="draw-replacement" || action.type==="draw-search" || action.type==="place-figure" || action.type==="place-number";
   }
   function choose(action: ThunderfighterAction) {
+    setAim(null);
     if (busy || committing.current || !isThunderActionLegal(legal,action)) return;
     if(!targetChoice)actionTrigger.current=document.activeElement as HTMLElement;
     if(directAction(action)){void confirm(action);return;}
@@ -189,7 +191,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
       setNotice("Cette action n'est plus autorisée.");
       return;
     }
-    committing.current=true;
+    setAim(null);committing.current=true;
     setBusy(true);
     try {
       let result = await session.current.dispatch(action);
@@ -245,7 +247,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     if(!actions.length)return null;
     const selected=selectedTarget?.kind===kind&&selectedTarget.index===index;
     const label=(en?(kind==="pile"?(choosingSource?"Select source pile ":"Select pile "):"Select sector "):(kind==="pile"?(choosingSource?"Sélectionner la pile source ":"Sélectionner la pile "):"Sélectionner le secteur "))+(index+1);
-    return <button type="button" data-i18n-ignore className="tf-target" data-target-kind={kind} data-target-index={index} aria-label={label} aria-pressed={selected} disabled={busy} onClick={event=>selectTarget(kind,index,special,event.currentTarget)}><span aria-hidden="true">{selected?"✓":actions.every(a=>a.type==="assign-armor")?"⬡":"⌖"}</span></button>;
+    return <button type="button" data-i18n-ignore className="tf-target" data-target-kind={kind} data-target-index={index} aria-label={label} aria-pressed={selected} disabled={busy} onPointerEnter={event=>{if(event.pointerType==="mouse"&&!drag.current)setAim({kind,index});}} onPointerLeave={()=>{if(!drag.current)setAim(null);}} onFocus={()=>setAim({kind,index})} onBlur={()=>setAim(null)} onClick={event=>{setAim(null);selectTarget(kind,index,special,event.currentTarget);}}><span aria-hidden="true">{selected?"✓":actions.every(a=>a.type==="assign-armor")?"⬡":"⌖"}</span></button>;
   }
   function startDrag(event:ReactPointerEvent<HTMLElement>,id:string,context:SpecialSelection|null){
     if(busy||committing.current||!event.isPrimary||event.button!==0||drag.current)return;
@@ -263,10 +265,13 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     if(!g.active&&Math.hypot(event.clientX-g.x,event.clientY-g.y)<7)return;
     if(!g.active){g.active=true;setSpecial(g.context);setSelection(null);setTargetChoice(null);if(g.context)specialTrigger.current=g.origin.querySelector("button.tf-special-use");}
     event.preventDefault();setGhost({id:g.id,x:event.clientX,y:event.clientY});
+    const hovered=document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>("[data-tf-kind][data-tf-index]");
+    const kind=hovered?.dataset.tfKind,index=Number(hovered?.dataset.tfIndex);
+    setAim(old=>hovered&&(kind==="pile"||kind==="sector")&&Number.isInteger(index)?old?.kind===kind&&old.index===index?old:{kind,index}:null);
   }
   function finishDrag(event:ReactPointerEvent<HTMLElement>,cancel=false){
     const g=drag.current;if(!g||g.pointer!==event.pointerId)return;
-    drag.current=null;
+    drag.current=null;setAim(null);
     if(g.capture.hasPointerCapture(event.pointerId))g.capture.releasePointerCapture(event.pointerId);
     if(!g.active)return;
     suppressClick.current=true;
@@ -286,13 +291,18 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const replacementOffer=state?.phase==="replacement-offer";
   const deployed=figures.filter(Boolean).length;
   const instruction=recoveryAvailable?(en?"No compatible position. Use tactical equipment.":"Aucune position compatible. Utilisez un équipement tactique."):armorRequired?(en?"Armor required · select the indicated enemy.":"Armure obligatoire · sélectionnez l’adversaire indiqué."):state?.pendingFigures.length?(en?"Deploy in a highlighted sector.":"Déployez le contact dans un secteur signalé."):en?"Drag or select a highlighted destination.":"Glissez ou sélectionnez une destination.";
-  const shotPreview=state&&selection?getActionShotAnalysis(state,selection):[];
-  const transmissionTone=special?"special":recoveryAvailable||armorRequired?"alert":effect?.kind==="shot"?"success":"normal";
+  const aimActions=aim&&!busy&&!targetChoice?contextualThunderActions(legal,figures,special,aim.kind,aim.index):[];
+  const aimAction=aimActions.length===1&&!choosingSource?aimActions[0]:null;
+  const projectedAction=selection??aimAction;
+  const shotPreview=state&&projectedAction&&(!tutorial||hintsEnabled)?getActionShotAnalysis(state,projectedAction):[];
+  const aiming=shotPreview.length>0;
+  const shotSummary=shotPreview.map(shot=>`${thunderCardLabel(shot.figureId,language)} : ${shot.power}/${shot.resistance} — ${shot.success?(en?"target vulnerable":"cible vulnérable"):(en?"insufficient firepower":"puissance insuffisante")}`).join(" · ");
+  const transmissionTone=aiming?(shotPreview.every(s=>s.success)?"success":"alert"):special?"special":recoveryAvailable||armorRequired?"alert":effect?.kind==="shot"?"success":"normal";
   const canUndo=!!session.current?.canUndo();
   const undoReady=canUndo&&!selection&&!special&&!targetChoice;
-  const transmissionTitle=undoNotice&&!selection&&!special&&!targetChoice?(en?"COUNTER-ORDER RECEIVED":"CONTRE-ORDRE REÇU"):special?(special.cardId.startsWith("joker-")?(en?"SINGULARITY ENGAGED":"SINGULARITÉ ENGAGÉE"):(en?"TACTICAL EXTRACTION":"EXTRACTION TACTIQUE")):recoveryAvailable?(en?"TACTICAL GRID BLOCKED":"DISPOSITIF SATURÉ"):armorRequired?(en?"ENEMY ARMOR":"ARMURE ADVERSE"):special?(en?"EQUIPMENT ENGAGED":"ÉQUIPEMENT ACTIVÉ"):state?.pendingFigures.length?(en?"HOSTILE CONTACT":"CONTACT HOSTILE"):state?.pendingNumeric?(en?"INCOMING REINFORCEMENT":"RENFORT EN APPROCHE"):replacementOffer?(en?"TACTICAL PREPARATION":"PRÉPARATION TACTIQUE"):state?.phase==="searching"?(en?"RADAR SEARCH":"RECHERCHE RADAR"):effect?.kind==="shot"?(en?"TARGET NEUTRALIZED":"CIBLE NEUTRALISÉE"):(en?"COMMAND READY":"COMMANDEMENT PRÊT");
+  const transmissionTitle=aiming?(en?"FIRING SOLUTION":"SOLUTION DE TIR"):undoNotice&&!selection&&!special&&!targetChoice?(en?"COUNTER-ORDER RECEIVED":"CONTRE-ORDRE REÇU"):special?(special.cardId.startsWith("joker-")?(en?"SINGULARITY ENGAGED":"SINGULARITÉ ENGAGÉE"):(en?"TACTICAL EXTRACTION":"EXTRACTION TACTIQUE")):recoveryAvailable?(en?"TACTICAL GRID BLOCKED":"DISPOSITIF SATURÉ"):armorRequired?(en?"ENEMY ARMOR":"ARMURE ADVERSE"):special?(en?"EQUIPMENT ENGAGED":"ÉQUIPEMENT ACTIVÉ"):state?.pendingFigures.length?(en?"HOSTILE CONTACT":"CONTACT HOSTILE"):state?.pendingNumeric?(en?"INCOMING REINFORCEMENT":"RENFORT EN APPROCHE"):replacementOffer?(en?"TACTICAL PREPARATION":"PRÉPARATION TACTIQUE"):state?.phase==="searching"?(en?"RADAR SEARCH":"RECHERCHE RADAR"):effect?.kind==="shot"?(en?"TARGET NEUTRALIZED":"CIBLE NEUTRALISÉE"):(en?"COMMAND READY":"COMMANDEMENT PRÊT");
   const maneuver=special?(choosingSource?(en?"Select a highlighted source pile.":"Sélectionnez une pile source signalée."):special.from!==undefined?(en?"Select a highlighted destination.":"Sélectionnez une destination signalée."):(en?"Select a pile to extract.":"Sélectionnez la pile à extraire.")):null;
-  const transmissionInstruction=selection?(preview?.message??(en?"Review and authorize the maneuver.":"Vérifiez et autorisez la manœuvre.")):maneuver??(state?.pendingFigures.length||state?.pendingNumeric?(tutorial&&!hintsEnabled&&!armorRequired&&!recoveryAvailable?(en?"Awaiting your orders.":"En attente de vos ordres."):instruction):replacementOffer?(en?"Replace a fighter or engage combat.":"Remplacez un chasseur ou engagez le combat."):state?.phase==="replacement-draw"?(en?"Reveal the replacement fighter.":"Révélez le chasseur de remplacement."):state?.phase==="searching"?(en?"Reveal a card to locate hostile contacts.":"Révélez une carte pour localiser les contacts hostiles."):(en?"Reveal the next card or use available equipment.":"Révélez la prochaine carte ou activez un équipement disponible."));
+  const transmissionInstruction=aiming?shotSummary:selection?(preview?.message??(en?"Review and authorize the maneuver.":"Vérifiez et autorisez la manœuvre.")):maneuver??(state?.pendingFigures.length||state?.pendingNumeric?(tutorial&&!hintsEnabled&&!armorRequired&&!recoveryAvailable?(en?"Awaiting your orders.":"En attente de vos ordres."):instruction):replacementOffer?(en?"Replace a fighter or engage combat.":"Remplacez un chasseur ou engagez le combat."):state?.phase==="replacement-draw"?(en?"Reveal the replacement fighter.":"Révélez le chasseur de remplacement."):state?.phase==="searching"?(en?"Reveal a card to locate hostile contacts.":"Révélez une carte pour localiser les contacts hostiles."):(en?"Reveal the next card or use available equipment.":"Révélez la prochaine carte ou activez un équipement disponible."));
   const narrative=undoNotice?(en?"Tactical formation restored. Awaiting orders.":"Dispositif restauré. En attente de nouvelles instructions."):undoReady?(en?"Order reversible until the next contact.":"Ordre annulable avant le prochain contact."):effect?.kind==="shot"?(en?"Command confirms hostile contact neutralized.":"Le commandement confirme la neutralisation du contact hostile."):effect?.kind==="armor"?(en?"Enemy defenses reinforced.":"Les défenses adverses se renforcent."):effect?.action==="extract"?(en?"Extraction complete. Flight sector cleared.":"Extraction terminée. Secteur de vol dégagé."):effect?.action==="reassign"?(en?"Tactical trajectory updated.":"Trajectoire tactique actualisée."):special?(en?"Tactical systems engaged. Awaiting your orders.":"Systèmes tactiques engagés. En attente de vos ordres."):recoveryAvailable?(en?"Command requests tactical support.":"Le commandement requiert un soutien tactique."):state?.pendingFigures.length?(en?"Radar has detected a hostile signature.":"Le radar a détecté une signature hostile."):state?.pendingNumeric?(en?"Incoming fighter identified by command.":"Renfort identifié par le poste de commandement."):(en?"Command channel open.":"Canal du commandement ouvert.");
   const scannerAction=fallbackActions.find(a=>a.type==="draw-card"||a.type==="draw-search"||a.type==="draw-replacement"||a.type==="skip-replacement");
   const scannerLabel=scannerAction?.type==="skip-replacement"?(en?"Engage combat":"Engager le combat"):scannerAction?.type==="draw-replacement"?(en?"Reveal replacement":"Révéler le renfort"):(en?"Reveal next card":"Révéler la prochaine carte");
@@ -325,16 +335,16 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
             const [x,y]=xy(shot.trigger),[tx,ty]=sector;
             return <g key={shot.figureId} className={shotPreview.length?"tf-shot-preview":"tf-shot-live"} data-success={shot.success} data-figure={shot.figureId}>
               <path d={`M${x} ${y}L${tx} ${ty}`} pathLength="1"/>
-              {shot.contributors.map(c=>{const [cx,cy]=xy(c.cell);return <g key={c.cell} data-contributes={c.power>0}><rect x={cx-43} y={cy-43} width="86" height="86" rx="7"/><text x={cx} y={cy+18} textAnchor="middle">+{c.power}</text></g>;})}
+              {shot.contributors.map(c=>{const [cx,cy]=xy(c.cell);return <g key={c.cell} data-contributes={c.power>0}><rect x={cx-43} y={cy-43} width="86" height="86" rx="7"/><text x={cx+23} y={cy+28} textAnchor="middle">+{c.power}</text></g>;})}
               {!shotPreview.length?<><image className="tf-v2-laser" href={import.meta.env.BASE_URL+"assets/hud/thunderfighter/v2/tf-effect-laser.png"} x="0" y="-12" width={Math.hypot(tx-x,ty-y)} height="24" preserveAspectRatio="none" transform={`translate(${x} ${y}) rotate(${Math.atan2(ty-y,tx-x)*180/Math.PI})`}/><image className="tf-v2-impact" href={import.meta.env.BASE_URL+"assets/hud/thunderfighter/v2/tf-effect-impact.png"} x={tx-45} y={ty-45} width="90" height="90"/></>:null}<circle cx={tx} cy={ty} r="31"/>
-              <text x={tx} y={ty+5} textAnchor="middle">{shot.power}/{shot.resistance}</text>
+              <text x={tx} y={ty+24} textAnchor="middle">{shot.power}/{shot.resistance}</text>
             </g>;
           })}
         </svg>
         <div className="thunder-top-slots">{figures.slice(0, 3).map((id, i) => <div key={i} className="thunder-slot" data-tf-kind="sector" data-tf-index={i} data-armor-target={armorRequired&&targetState("sector",i)==="legal"||undefined} data-target-state={targetState("sector",i)}><small>Nord {i + 1}</small>{id ? renderCard(id) : <span className="tf-empty" aria-label="Libre">·</span>}{renderPreview("sector",i)}{renderTarget("sector",i)}</div>)}</div>
         <div className="thunder-middle">
           <div className="thunder-side-slots">{[11, 10, 9].map(i => <div className="thunder-slot" key={i} data-tf-kind="sector" data-tf-index={i} data-armor-target={armorRequired&&targetState("sector",i)==="legal"||undefined} data-target-state={targetState("sector",i)}><small>Ouest {i - 8}</small>{figures[i] ? renderCard(figures[i]!) : <span className="tf-empty" aria-label="Libre">·</span>}{renderPreview("sector",i)}{renderTarget("sector",i)}</div>)}</div>
-          <div className="thunder-grid">{state.grid.map((pile, i) => <div className="thunder-pile" key={i} data-tf-kind="pile" data-tf-index={i} data-target-state={targetState("pile",i)}>
+          <div className="thunder-grid">{state.grid.map((pile, i) => <div className="thunder-pile" key={i} data-tf-kind="pile" data-tf-index={i} onPointerEnter={event=>{if(event.pointerType==="mouse"&&!drag.current)setAim({kind:"pile",index:i});}} onPointerLeave={()=>{if(!drag.current)setAim(null);}} data-target-state={targetState("pile",i)}>
             {(()=>{const count=pile.length+(selection?.type==="place-number"&&selection.cell===i||selection?.type==="reassign"&&selection.to===i?1:0);return count>1?<strong aria-label={`Pile ${i + 1} · ${count} carte(s)`} data-preview-count={count}>×{count}</strong>:null;})()}
             {pile.length ? renderCard(pile[pile.length - 1]) : <span aria-label="Emplacement vide">—</span>}{renderPreview("pile",i)}{renderTarget("pile",i)}
           </div>)}</div>
@@ -343,7 +353,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
         <div className="thunder-bottom-slots">{[8, 7, 6].map(i => <div className="thunder-slot" key={i} data-tf-kind="sector" data-tf-index={i} data-armor-target={armorRequired&&targetState("sector",i)==="legal"||undefined} data-target-state={targetState("sector",i)}><small>Sud {i - 5}</small>{figures[i] ? renderCard(figures[i]!) : <span className="tf-empty" aria-label="Libre">·</span>}{renderPreview("sector",i)}{renderTarget("sector",i)}</div>)}</div>
       </div>
       </div>
-      <section className="tf-transmission-band" data-tone={transmissionTone} data-i18n-ignore aria-label={en?"Tactical transmission":"Transmission tactique"}>
+      <section className="tf-transmission-band" data-aiming={aiming} data-tone={transmissionTone} data-i18n-ignore aria-label={en?"Tactical transmission":"Transmission tactique"}>
         <span className="tf-radio-symbol" aria-hidden="true">◈</span>
         <span className="thunder-sr-only" role="status">{transmissionTitle} — {transmissionInstruction} — {narrative}</span>
         <div className="tf-radio-ticker" tabIndex={0} aria-label={transmissionTitle+" — "+transmissionInstruction+" — "+narrative}>
@@ -382,7 +392,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
           const faction=joker?"Singularity":label.split(" · ").at(-1);
           const slotStatus=spent?"spent":!held?"absent":available?"ready":"locked";
           if(!held)return <div key={id} className="tf-equipment-empty" data-faction={faction} data-equipment-id={id} data-equipment-status={slotStatus} aria-label={label+" · "+(spent?(en?"Spent":"Consommé"):(en?"Not held":"Non détenu"))}><strong>{joker?"S":"α"}</strong><small>{joker?id.slice(-1):label.split(" · ").at(-1)}</small><span>{spent?"×":"—"}</span></div>;
-          return <div key={id} data-equipment-id={id} data-equipment-status={slotStatus} data-active={special?.cardId===id} data-recovery={recoveryAvailable&&available&&!special&&!selection} data-faction={faction} className="tf-special-unit tf-drag-source" {...dragHandlers(id,special?.cardId===id?special:{cardId:id})}>{renderCard(id)}<button type="button" className="secondary-action tf-special-use" data-special-id={id} title={view?.rule} aria-label={(en?"Use ":"Utiliser ")+label+" · "+(view?.rule??"")} aria-pressed={special?.cardId===id} data-i18n-ignore disabled={busy||!available} onClick={event=>{if(special?.cardId===id){cancelSelection();return;}specialTrigger.current=event.currentTarget;setSelection(null);setTargetChoice(null);setSpecial({cardId:id});}}><small>{special?.cardId===id&&!selection?(en?"Cancel":"Annuler"):joker?"S "+id.slice(-1):view?.faction}</small><span className="tf-equipment-lamp" aria-hidden="true"/></button></div>;
+          return <div key={id} data-equipment-id={id} data-equipment-status={slotStatus} data-active={special?.cardId===id} data-recovery={recoveryAvailable&&available&&!special&&!selection} data-faction={faction} className="tf-special-unit tf-drag-source" {...dragHandlers(id,special?.cardId===id?special:{cardId:id})}>{renderCard(id)}<button type="button" className="secondary-action tf-special-use" data-special-id={id} title={view?.rule} aria-label={(en?"Use ":"Utiliser ")+label+" · "+(view?.rule??"")} aria-pressed={special?.cardId===id} data-i18n-ignore disabled={busy||!available} onClick={event=>{setAim(null);if(special?.cardId===id){cancelSelection();return;}specialTrigger.current=event.currentTarget;setSelection(null);setTargetChoice(null);setSpecial({cardId:id});}}><small>{special?.cardId===id&&!selection?(en?"Cancel":"Annuler"):joker?"S "+id.slice(-1):view?.faction}</small><span className="tf-equipment-lamp" aria-hidden="true"/></button></div>;
         })}</div>
 
       </section>
