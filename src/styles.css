@@ -1576,3 +1576,17 @@ main.shell.forge-full{position:fixed;inset:0;height:100dvh;min-height:0;overflow
 .thunder-board.tf-live .tf-console-v35 .tf-special-unit[data-equipment-id][data-active=true]{border-color:var(--tf-slot-color);box-shadow:inset 0 0 8px var(--tf-slot-color),0 0 6px var(--tf-slot-color);}
 .thunder-board.tf-live .tf-console-v35 .tf-special-unit[data-equipment-id][data-recovery=true]{outline:2px solid #dfb7ff;outline-offset:-2px;}
 .thunder-board.tf-live .tf-console-v35 .tf-critical-cancel[data-undo=true]:not(:disabled){border-color:#f1ae75;color:#ffe1bd;background:linear-gradient(150deg,#603c25,#322820 48%,#49301f);}
+
+/* V3.7: read-only firing solution, no layout changes. */
+.tf-shot-overlay .tf-shot-preview{color:#70e6a5;}
+.tf-shot-overlay .tf-shot-preview[data-success=false]{color:#ffc078;}
+.tf-shot-overlay .tf-shot-preview path{stroke-width:2.5;opacity:.88;stroke-dasharray:.025 .015;}
+.tf-shot-overlay .tf-shot-preview circle{stroke-width:2;stroke-dasharray:5 3;opacity:.9;}
+.tf-shot-overlay .tf-shot-preview rect{stroke-width:2;opacity:.85;}
+.tf-shot-overlay .tf-shot-preview [data-contributes=true]{color:#9bf5bb;}
+.tf-shot-overlay .tf-shot-preview [data-contributes=false]{color:#b0b9c3;}
+.tf-shot-overlay .tf-shot-preview text{font-size:18px;stroke-width:6;paint-order:stroke;stroke:#081522;}
+.tf-transmission-band[data-aiming=true] .tf-radio-track{animation:none;transform:none;}
+.tf-transmission-band[data-aiming=true] .tf-radio-ticker{overflow-x:auto;scrollbar-width:none;}
+.tf-transmission-band[data-aiming=true] .tf-radio-segment:nth-child(2){display:none;}
+.tf-transmission-band[data-aiming=true][data-tone=success] .tf-radio-segment strong{color:#a0edb8;}
