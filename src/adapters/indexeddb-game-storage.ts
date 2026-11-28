@@ -171,7 +171,7 @@ export function createIndexedDbGameStorage(options: {
       } finally { db.close(); }
     },
     async commitTerminal<State>(update: TerminalGameCommit<State>): Promise<TerminalCommitResult> {
-      const { save, result } = update;
+      const { save, result, expectedState } = update;
       if (!save.gameId || !save.sessionId || !save.rulesVersion ||
           !Number.isSafeInteger(save.formatVersion) || save.formatVersion < 1 ||
           result.id !== stableResultId(save.gameId, save.sessionId) ||
@@ -217,7 +217,8 @@ export function createIndexedDbGameStorage(options: {
               currentSession.onsuccess = () => {
                 const active = currentSession.result as SavedGame<unknown> | undefined;
                 if (!active || active.sessionId !== save.sessionId ||
-                    active.rulesVersion !== save.rulesVersion || active.formatVersion !== save.formatVersion) {
+                    active.rulesVersion !== save.rulesVersion || active.formatVersion !== save.formatVersion ||
+                    (expectedState !== undefined && JSON.stringify(active.state)!==JSON.stringify(expectedState))) {
                   abort(new Error('Session changed before terminal result'));
                   return;
                 }

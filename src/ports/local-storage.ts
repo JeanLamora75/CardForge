@@ -37,6 +37,7 @@ export type TerminalCommitResult = 'recorded' | 'already-recorded';
 
 export interface TerminalGameCommit<State = unknown> {
   save: SavedGame<State>;
+  expectedState?: State;
   result: GameResult;
 }
 

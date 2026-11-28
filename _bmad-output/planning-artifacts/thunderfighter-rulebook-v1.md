@@ -1,0 +1,46 @@
+# Thunderfighter — Manuel de l’Amiral V1
+
+Validation porteur : 28 novembre 2026. Statut : spécification validée, rédaction et ressources en préparation ; intégration non demandée à ce stade.
+
+- TF-RULES-01 : Manuel de l’Amiral.
+- TF-RULES-02 : Terminal stratégique spatial.
+- TF-RULES-03 : Navigation Skydeck.
+- TF-RULES-04 : Sommaire neuf chapitres.
+- TF-RULES-05 : 33 pages.
+- TF-RULES-06 : Ressources ART-01 à 12, après contrôle CF-QUAL.
+- TF-RULES-07 : Cartes et illustrations authentiques.
+- TF-RULES-08 : Cohérence HUD.
+- TF-RULES-09 : Adresse Amiral.
+- TF-RULES-10 : Vocabulaire spatial.
+- TF-RULES-11 : Pas de noms de cartes classiques dans les textes joueurs.
+- TF-RULES-12 : Amiral adverse distinct.
+- TF-RULES-13 : FR/EN 33 pages.
+- TF-RULES-14 : Introduction et conseil par page.
+- TF-RULES-15 : Exemples illustrés.
+- TF-RULES-16 : Alliances.
+- TF-RULES-17 : Grades et restrictions.
+- TF-RULES-18 : Placement.
+- TF-RULES-19 : Déclencheur exclu.
+- TF-RULES-20 : Tirs efficaces, insuffisants, doubles.
+- TF-RULES-21 : Alpha et Singularité.
+- TF-RULES-22 : Blindages.
+- TF-RULES-23 : Recherche et score.
+- TF-RULES-24 : Règles vs assistances et conventions.
+- TF-RULES-25 : Composant dédié.
+- TF-RULES-26 : Contenu séparé.
+- TF-RULES-27 : Menu et aide en jeu.
+- TF-RULES-28 : Remplacer page générique et badge.
+- TF-RULES-29 : Préserver état et Undo.
+- TF-RULES-30 : Offline.
+- TF-RULES-31 : Huit résolutions et accessibilité.
+- TF-RULES-32 : Contrôle FR/EN et sources.
+- TF-RULES-33 : BMAD et CI.
+
+## Architecture éditoriale
+33 pages, 9 chapitres (2/3/4/5/6/3/3/4/3). Chaque page : identifiant stable, titre, introduction, corps, conseil, description du visuel, FR/EN. Le joueur est Amiral ; le grade ennemi est Amiral adverse. Les sources et conventions ne sont pas des textes narratifs.
+
+## Intégration future
+Reprendre le contrat de navigation de SkydeckRulebook sans reprendre son parchemin. Terminal bleu nuit, cyan, ambre, contenu seul défilable si nécessaire, navigation fixe. Depuis le plateau, ouvrir une superposition sans démonter le composant de jeu (Undo en mémoire), sans nouvelle révélation ni écriture. Revenir au focus d'origine. FR/EN, hors ligne, réduction des animations, huit résolutions. Aucun changement du moteur. Tester navigation, conservation de l'état, couverture des 33 pages et cas de calcul. Attribution Gridcannon V2 — Tom Francis (2019), référence originale dans le pied de page ou crédits.
+
+## Sources et limites
+Référentiel game-rules/gridcannon.md §68 et moteur src/games/gridcannon/engine.ts ; card-view, Board et persistent-game-session ; modèle SkydeckRulebook et skydeck-manual. Les conventions de secours, ordre de réinsertion, simultanéité et assistance Undo sont propres à l'adaptation ou précisions de celle-ci. Pas de nouvelle consultation externe de la publication originale ni de validation juridique. CI non exécutée. BMAD résolu manuellement sans uv ; Camille adaptée de SMN à CardForge.
