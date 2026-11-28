@@ -104,7 +104,7 @@ export async function replayFinishedGame<State, Action, Setup>(
   sessionId: string,
 ): Promise<PersistentGameSession<State, Action>> {
   const saved = await storage.readGame<{ outcome?: string }>(options.gameId);
-  if (!saved || (saved.state.outcome !== "win" && saved.state.outcome !== "loss"))
+  if (!saved || (saved.state.outcome !== "win" && saved.state.outcome !== "loss" && saved.state.outcome !== "abandoned"))
     throw new Error("Impossible de rejouer : la sauvegarde n'est pas terminée.");
   const choice = await getNewGameChoice(storage, options.gameId);
   if (choice.kind !== "confirmation-required" || choice.existingSessionId !== saved.sessionId)
