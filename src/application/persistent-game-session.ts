@@ -11,6 +11,7 @@ export interface PersistentGameSession<State, Action> {
   validateState(): ValidationResult;
   getSaveStatus(): SaveStatus;
   canUndo(): boolean;
+  abandon(): Promise<TransitionResult<State>>;
   undo(): Promise<TransitionResult<State>>;
   /** A rejected action does not cause a database write. */
   dispatch(action: Readonly<Action>): Promise<TransitionResult<State>>;
@@ -101,6 +102,24 @@ function createPersistentSession<State, Action, Setup>(
     validateState: () => engine.validateState(current),
     getSaveStatus: () => status,
     canUndo: () => previous !== null && engine.getOutcome(current) === 'in-progress',
+    abandon() {
+      const run=async ():Promise<TransitionResult<State>>=>{
+        if(saved.gameId!=='gridcannon'||engine.getOutcome(current)!=='in-progress')return {accepted:false,state:structuredClone(current),reason:'No active mission'};
+        const candidate={...structuredClone(current),outcome:'abandoned'} as State;
+        assertValid(engine,candidate);
+        status='saving';
+        try {
+          const decision=await storage.commitTerminal({save:{...saved,state:candidate},expectedState:structuredClone(current),result:{id:stableResultId(saved.gameId,saved.sessionId),gameId:saved.gameId,sessionId:saved.sessionId,outcome:'abandoned'}});
+          if(decision==='already-recorded'){
+            const persisted=await storage.readGame<State>(saved.gameId);
+            if(!persisted||persisted.sessionId!==saved.sessionId||engine.getOutcome(persisted.state)!=='abandoned')throw new GameRestoreError('Mission changed');
+            assertValid(engine,persisted.state);current=structuredClone(persisted.state);
+          }else current=candidate;
+          previous=null;status='saved';return {accepted:true,state:structuredClone(current)};
+        }catch(error){status='error';throw error;}
+      };
+      const result=queue.then(run);queue=result.then(()=>undefined,()=>undefined);return result;
+    },
     undo() {
       const run = async (): Promise<TransitionResult<State>> => {
         if (previous === null || engine.getOutcome(current) !== 'in-progress') return {accepted:false,state:structuredClone(current),reason:'No reversible order'};
