@@ -50,13 +50,22 @@ export function createTutorialSession<State, Action, Setup>(
   setup: Setup,
 ) {
   let state = engine.createInitialState(setup);
+  let previous: State | null = null;
   if (!engine.validateState(state).valid) throw new Error("Invalid tutorial setup");
   return {
     getState: (): State => structuredClone(state),
     getLegalActions: (): readonly Action[] => engine.getLegalActions(state),
+    canUndo: () => previous !== null,
+    undo: async (): Promise<TransitionResult<State>> => {
+      if(previous===null)return {accepted:false,state:structuredClone(state),reason:"No reversible order"};
+      state=structuredClone(previous);previous=null;
+      return {accepted:true,state:structuredClone(state)};
+    },
     dispatch: async (action: Readonly<Action>): Promise<TransitionResult<State>> => {
       const next = engine.transition(structuredClone(state), structuredClone(action));
       if (!next.accepted) return { accepted: false, reason: next.reason, state: structuredClone(state) };
+      const kind=(action as {type?:string}).type;
+      previous=['place-number','place-figure','assign-armor','extract','reassign','start-replacement'].includes(kind??'') && (next.state as {outcome?:string}).outcome==='in-progress' ? structuredClone(state):null;
       state = structuredClone(next.state);
       return { accepted: true, state: structuredClone(state) };
     },
