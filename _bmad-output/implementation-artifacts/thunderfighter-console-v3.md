@@ -152,3 +152,25 @@ Validation porteur : 28 novembre 2026.
 | TF-CONSOLE-106 | Contrôler huit résolutions sans modification de hauteur ni recouvrement |
 
 Les commandes ne recouvrent plus la carte ni les équipements. Utiliser les fonctions existantes de validation et d'annulation ; conserver le moteur, les actions directes et les sauvegardes. Aucun uv. Recette et CI à démontrer.
+
+## V3.6 — Annulation du dernier ordre
+Validation porteur : 28 novembre 2026.
+
+- TF-CONSOLE-107 : Corriger encadrement Aegis.
+- TF-CONSOLE-108 : Harmoniser six équipements.
+- TF-CONSOLE-109 : Proportions identiques.
+- TF-CONSOLE-110 : Couleurs et témoins préservés.
+- TF-CONSOLE-111 : Instantané complet avant ordre annulable.
+- TF-CONSOLE-112 : Activer Annuler après ordre.
+- TF-CONSOLE-113 : Restaurer en un appui.
+- TF-CONSOLE-114 : Restaurer tirs, armures, réserve et pioche.
+- TF-CONSOLE-115 : Invalider après révélation.
+- TF-CONSOLE-116 : Un seul niveau.
+- TF-CONSOLE-117 : Sauvegarde durable cohérente.
+- TF-CONSOLE-118 : Annulation de sélection prioritaire.
+- TF-CONSOLE-119 : Transmissions FR/EN.
+- TF-CONSOLE-120 : Jouer et Apprendre.
+- TF-CONSOLE-121 : Géométrie inchangée.
+- TF-CONSOLE-122 : Tests de restauration et non-régression.
+
+Assistance de manipulation distincte des règles originales ; aucun retour après révélation, fin de partie ou changement de session. L'instantané d'annulation est conservé en mémoire pendant la session ouverte ; la restauration elle-même est sauvegardée atomiquement. Une annulation ne crée pas de résultat statistique. Aucun uv. Tests et CI à démontrer.
