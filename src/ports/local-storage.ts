@@ -26,6 +26,8 @@ export interface GameStatistics {
 
 export interface GameCommit<State = unknown> {
   save: SavedGame<State>;
+  /** Optional atomic compare-and-swap guard for undo. */
+  expectedState?: State;
   /** La modification des statistiques est atomique avec le résultat associé. */
   result?: GameResult;
   statistics?: GameStatistics;
