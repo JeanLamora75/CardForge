@@ -35,11 +35,16 @@ async function thunderScreens(page,label){
    const heroFits=!heroRect||heroRect.bottom<=heroPanel.bottom+1&&heroRect.right<=heroPanel.right+1;
    const heroRatio=Math.abs(heroPanel.width/heroPanel.height-2/3)<.03;
    const z=consoleNode.getBoundingClientRect();
+   const critical=consoleNode.querySelector('.tf-critical-controls');
+   const cancel=critical.querySelector('.tf-critical-cancel'),validate=critical.querySelector('.tf-critical-validate');
+   const cr=critical.getBoundingClientRect(),ar=arsenal.getBoundingClientRect(),ca=cancel.getBoundingClientRect(),va=validate.getBoundingClientRect();
+   const criticalFits=heroPanel.right<=cr.left+1&&cr.right<=ar.left+1&&ca.bottom<=va.top+1&&va.bottom<=z.bottom+1&&ca.height>0&&va.height>0;
+   const criticalState=critical.dataset.selected==='true'? !cancel.disabled||validate.disabled : validate.disabled;
    const radio=document.querySelector('.tf-transmission-band');const radioRect=radio.getBoundingClientRect();
    const radioFits=radioRect.bottom<=z.top+1&&radioRect.top>=0&&radioRect.height<=32&&radio.scrollHeight<=radio.clientHeight+1;
    const track=radio.querySelector('.tf-radio-track');const loop=getComputedStyle(track).animationIterationCount==='infinite'||getComputedStyle(track).animationName==='none';
    const layout=document.querySelector('.tf-combat-layout').getBoundingClientRect();const maxBoard=Math.abs(r.width-Math.min(layout.width,layout.height,550))<=2;
-   return {width:r.width,height:r.height,top:r.top,left:r.left,bottom:r.bottom,consoleTop:z.top,consoleHeight:z.height,consoleBottom:z.bottom,radioFits,loop,maxBoard,heroRatio,arsenalRows:rows.size,arsenalColumns:columns.size,heroFits,heroWidth:heroRect?.width??0,clipped,scroll:document.documentElement.scrollHeight,viewport:innerHeight};
+   return {width:r.width,height:r.height,top:r.top,left:r.left,bottom:r.bottom,consoleTop:z.top,consoleHeight:z.height,consoleBottom:z.bottom,criticalFits,criticalState,radioFits,loop,maxBoard,heroRatio,arsenalRows:rows.size,arsenalColumns:columns.size,heroFits,heroWidth:heroRect?.width??0,clipped,scroll:document.documentElement.scrollHeight,viewport:innerHeight};
   });
   const hud=await page.evaluate(()=>{
    const header=document.querySelector('.tf-command-header'),logo=header.querySelector('h1');
@@ -59,7 +64,7 @@ async function thunderScreens(page,label){
   const geometry=[result.left,result.top,result.width,result.height,result.consoleTop,result.consoleHeight];
   if(matrix.has(key))assert.deepEqual(geometry,matrix.get(key),'stable radar and console '+key);else matrix.set(key,geometry);
   console.log('TF V3.1',label,width,height,JSON.stringify(result));
-  if(Math.abs(result.width-result.height)>1||result.top<0||result.bottom>height+1||result.arsenalRows!==2||result.arsenalColumns!==3||!result.heroFits||!result.heroRatio||!result.radioFits||!result.loop||!result.maxBoard||result.clipped.length||result.consoleBottom>height+1||result.scroll>height+1)failures.push({width,height,...result});
+  if(Math.abs(result.width-result.height)>1||result.top<0||result.bottom>height+1||result.arsenalRows!==2||result.arsenalColumns!==3||!result.criticalFits||!result.criticalState||!result.heroFits||!result.heroRatio||!result.radioFits||!result.loop||!result.maxBoard||result.clipped.length||result.consoleBottom>height+1||result.scroll>height+1)failures.push({width,height,...result});
  }
  await page.setViewportSize(original);
  assert.deepEqual(failures,[],'Thunderfighter V5 viewport matrix '+label);
@@ -936,7 +941,10 @@ async function journey(locale,mobile){
           assert.equal(await tf.locator('.thunder-confirm[data-selected=true]').count(),0);
           continue;
         }
+        assert.ok(await tf.locator('.tf-critical-validate').isDisabled());
         await selectAction();await tf.locator('.thunder-confirm[data-selected=true]').waitFor();
+        assert.ok(await tf.locator('.tf-critical-cancel').isEnabled());
+        assert.ok(await tf.locator('.tf-critical-validate').isEnabled());
         await thunderScreens(offline,label+'-'+scenario+'-confirm');
         assert.deepEqual(await readSaved(offline,'gridcannon'),fixture);
         if(scenario==='search')assert.equal(await tf.locator('[data-card-id="clubs-2"]').count(),0);
