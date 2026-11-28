@@ -22,6 +22,7 @@ import { Gallery, WorldMenu, WorldLogo, WorldBackdrop } from "./components/Immer
 
 const GameLearning = lazy(() => import("./components/GameLearning.tsx"));
 const Rulebook = lazy(() => import("./components/GameLearning.tsx").then(module => ({default: module.Rulebook})));
+const ThunderfighterRulebook = lazy(() => import("./components/ThunderfighterRulebook.tsx"));
 const SkydeckRulebook = lazy(() => import("./components/SkydeckRulebook.tsx"));
 const SkydeckStatistics = lazy(() => import("./components/SkydeckStatistics.tsx"));
 const RegicideLearning = lazy(() => import("./components/RegicideLearning.tsx"));
@@ -113,6 +114,7 @@ function GameDetail({
   const immersiveCommand = thunderCommand || grimCommand || msCommand || skyCommand;
 
   if(game.id==="card-capture"&&section==="statistics")return <SkydeckStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
+  if(game.id==="gridcannon"&&section==="rules")return <ThunderfighterRulebook language={language} onBack={onBack}/>;
   if(game.id==="card-capture"&&section==="rules")return <SkydeckRulebook language={language} onBack={onBack}/>;
   if (section === "detail") return <WorldMenu key={game.id} id={game.id} title={game.title} language={language} active={progress.indicator==="active"} onBack={onBack} onBoard={()=>{setLearn(false);go("board");}} onLearn={()=>{setLearn(true);go("board");}} onRules={()=>go("rules")} onStats={()=>go("statistics")}/>;
   return (
@@ -257,7 +259,7 @@ export default function App() {
   const galleryScroll=useRef(0);
   const immersive=route.page==="game" && route.section==="detail";
   const settingsSurface=route.page==="settings"||route.page==="about";
-  const thunderSurface=route.page==="game"&&route.gameId==="gridcannon"&&route.section==="board";
+  const thunderSurface=route.page==="game"&&route.gameId==="gridcannon"&&(route.section==="board"||route.section==="rules");
   const msSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="board";
   const grimSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="board";
   const skySurface=route.page==="game"&&route.gameId==="card-capture"&&(route.section==="board"||route.section==="rules"||route.section==="statistics");
