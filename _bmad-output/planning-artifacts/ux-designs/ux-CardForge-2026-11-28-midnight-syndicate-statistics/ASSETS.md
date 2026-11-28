@@ -1,0 +1,6 @@
+# Catalogue graphique — validation technique de principe
+MS-STAT-G01 : public/assets/statistics/midnight-syndicate/newspaper-paper.png ; cible 1080×1440 RGB opaque, texture newsprint crème, fibres fines, vieillissement périphérique discret, centre uniforme, sans texte ni bordures imprimées.
+MS-STAT-G02 : public/assets/statistics/midnight-syndicate/detective-photo.png ; cible 1200×900 RGB opaque, photo sépia années 1930, inspecteur de dos, rue nocturne, sans texte ; encadrement et trombone en CSS si nécessaire.
+MS-STAT-G03 : réutiliser une illustration urbaine existante (cards/midnight-syndicate/ms-l03-grand-hotel.png ou ms-l25-vieille-ville.png), traitement sépia et cadrage CSS. Présence des chemins constatée, adéquation visuelle à contrôler.
+MS-STAT-G04 : coupure de presse CSS, aucune image.
+Lot 1 G01 ; lot 2 G02 après contrôle du premier. Deux PNG indépendants, vérification décodage, dimensions, mode, zone sûre, absence de texte, SHA-256, manifeste fragment compatible. Nouveau dossier statistics : ajouter explicitement au manifeste d'optimisation et vérifier précache des WebP ; ne pas présumer le précache PNG. Ne pas écraser les fichiers existants. Aucune ressource produite à la date de rédaction de ce catalogue.
