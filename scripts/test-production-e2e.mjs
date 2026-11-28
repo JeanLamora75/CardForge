@@ -336,7 +336,7 @@ async function immersiveScreens(){
     await page.goto(HOST+"#game/"+id);await page.locator(".forge-menu").waitFor();
 
 
-    await page.locator(".forge-command").filter({hasText:/Règles|Rules/i}).click();await page.locator(".context-page").waitFor();
+    await page.locator(".forge-command").filter({hasText:/Règles|Rules/i}).click();await page.locator(".context-page,.tfm-manual,.sd-manual").waitFor();
    }
    await context.setOffline(true);
    await page.goto(HOST+"#settings");await page.reload();await page.locator('[data-settings-category="audio"]').click();
@@ -504,9 +504,9 @@ async function journey(locale,mobile){
         const help=page.locator('.tf-help-toggle');
         const dialog=page.locator('.tf-game-help');
         await interact(page,help,mobile);await dialog.waitFor({state:'visible'});
-        await interact(page,dialog.getByRole('button',{name:/^Règles$|^Rules$/}),mobile);
-        await dialog.locator('.learning-rulebook').waitFor({state:'visible'});
-        await dialog.locator('.tf-help-content').evaluate(n=>n.scrollTop=n.scrollHeight);
+        await dialog.locator('.tfm-manual').waitFor({state:'visible'});
+        await dialog.locator('.tfm-toc button').first().click();
+        assert.match(await dialog.locator('.tfm-paper footer').textContent(),/Page 1\/33/);
         await interact(page,dialog.locator('.tf-dialog-close'),mobile);
         await dialog.waitFor({state:'hidden'});
         assert.deepEqual(await readSaved(page,game.id),before,'closing help must not change save');
@@ -688,7 +688,7 @@ async function journey(locale,mobile){
         await page.locator('.settings-top-back').click();
       }
       await page.goto(HOST+'#game/'+game.id+'/rules');
-      await page.getByRole('heading',{name:/Règles et mécanismes|Rules and mechanics/}).waitFor();
+      await page.getByRole('heading',{name:game.id==='gridcannon'?/Manuel de l’Amiral|Admiral’s manual/:/Règles et mécanismes|Rules and mechanics/}).waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),locale);
     }
     // Grim Delve inspection must not change the saved game or reveal hidden monsters.
@@ -904,7 +904,7 @@ async function journey(locale,mobile){
           assert.ok(await offline.locator('.thunder-grid img.tf-ship').evaluateAll(nodes=>nodes.every(n=>n.complete&&n.naturalWidth>0)));
         }else await offline.getByText(/Partie locale restaurée|Partie restaurée sans remélange|Partie reprise · sauvegarde locale|Game resumed · local save|Game restored|restored without/).first().waitFor({timeout:10000});
         await offline.goto(HOST+'#game/'+game.id+'/rules',{waitUntil:'domcontentloaded'});
-        await offline.getByRole('heading',{name:/Règles et mécanismes|Rules and mechanics/}).waitFor();
+        await offline.getByRole('heading',{name:game.id==='gridcannon'?/Manuel de l’Amiral|Admiral’s manual/:/Règles et mécanismes|Rules and mechanics/}).waitFor();
       }
       // Prepared valid snapshots exercise special actions on the actual offline production board.
       await offline.goto(HOST+'#game/gridcannon/board');
@@ -1076,6 +1076,18 @@ async function journey(locale,mobile){
         assert.notEqual(replayed.sessionId,fixture.sessionId);
         assert.equal(replayed.state.outcome,'in-progress');
 
+      }
+      await offline.goto(HOST+'#game/gridcannon/rules');
+      const tfBook=offline.locator('.tfm-manual');
+      await tfBook.waitFor();
+      assert.equal(await tfBook.locator('.tfm-toc button').count(),33);
+      await tfBook.locator('.tfm-toc button').first().click();
+      for(let n=0;n<33;n++){
+        for(const img of await tfBook.locator('img').all())await img.evaluate(i=>i.decode());
+        assert.match(await tfBook.locator('.tfm-paper footer').textContent(),new RegExp('Page '+(n+1)+'/33'));
+        assert.ok(await tfBook.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.right<=innerWidth+1;}),'Thunderfighter manual stays in viewport');
+        assert.ok(await tfBook.locator('.tfm-tip').count());
+        if(n<32)await tfBook.locator('.tfm-nav button').last().click();
       }
       await offline.goto(HOST+'#game/card-capture/rules');
       await offline.getByRole('heading',{name:locale==='fr'?'Manuel de l’Amiral':'Admiral’s manual'}).waitFor();
