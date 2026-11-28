@@ -1590,3 +1590,17 @@ main.shell.forge-full{position:fixed;inset:0;height:100dvh;min-height:0;overflow
 .tf-transmission-band[data-aiming=true] .tf-radio-ticker{overflow-x:auto;scrollbar-width:none;}
 .tf-transmission-band[data-aiming=true] .tf-radio-segment:nth-child(2){display:none;}
 .tf-transmission-band[data-aiming=true][data-tone=success] .tf-radio-segment strong{color:#a0edb8;}
+
+/* V3.8 — mission control, no additional board height. */
+.tf-mission-dialog{width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;color:#d6edf9;background:linear-gradient(150deg,#163447,#081925);border:1px solid #65b9df;border-radius:12px;box-shadow:0 0 25px #06131c;}
+.tf-mission-dialog::backdrop{background:#030c16bb;}
+.tf-mission-content{display:grid;gap:10px;padding:14px;}
+.tf-mission-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;text-align:center;}
+.tf-mission-metrics span{display:grid;gap:4px;color:#9ecde2;font-size:.75rem;border:1px solid #3f7188;padding:8px 2px;border-radius:5px;background:#0b2131;}
+.tf-mission-metrics strong{font-size:1.25rem;color:#ffd09b;}
+.tf-mission-content button{min-height:44px;padding:9px;border:1px solid #5499b9;border-radius:6px;color:#daf3ff;background:linear-gradient(145deg,#21495e,#102b3d);font-weight:700;}
+.tf-mission-content .tf-mission-danger{color:#ffd1c8;border-color:#bd746e;background:linear-gradient(145deg,#643630,#341c26);}
+.tf-mission-content button:focus-visible{outline:2px solid #ffe3b4;outline-offset:2px;}
+.tf-mission-content button:disabled{opacity:.55;}
+.tf-mission-content p{margin:0;font-size:.9rem;line-height:1.4;}
+.tf-ending[data-result=abandoned]{--tf-ending-color:#b6c8d9;}
