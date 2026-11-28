@@ -254,7 +254,7 @@ export function createIndexedDbGameStorage(options: {
       }
     },
     async commit<State>(update: GameCommit<State>): Promise<void> {
-      const { save, result, statistics } = update;
+      const { save, result, statistics, expectedState } = update;
       if (!save.gameId || !save.sessionId || !Number.isInteger(save.formatVersion) || save.formatVersion < 1 || !save.rulesVersion) {
         throw new LocalStorageError('write-failed', 'Invalid saved game envelope');
       }
@@ -283,7 +283,7 @@ export function createIndexedDbGameStorage(options: {
             const lookup = sessions.get(save.gameId);
             lookup.onsuccess = () => {
               const current = lookup.result as SavedGame<unknown> | undefined;
-              if (current && current.sessionId !== save.sessionId) {
+              if ((current && current.sessionId !== save.sessionId) || (expectedState !== undefined && (!current || JSON.stringify(current.state) !== JSON.stringify(expectedState)))) {
                 try { tx.abort(); } catch { /* already aborted */ }
                 return;
               }
