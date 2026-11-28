@@ -174,3 +174,20 @@ Validation porteur : 28 novembre 2026.
 - TF-CONSOLE-122 : Tests de restauration et non-régression.
 
 Assistance de manipulation distincte des règles originales ; aucun retour après révélation, fin de partie ou changement de session. L'instantané d'annulation est conservé en mémoire pendant la session ouverte ; la restauration elle-même est sauvegardée atomiquement. Une annulation ne crée pas de résultat statistique. Aucun uv. Tests et CI à démontrer.
+
+## V3.7 — Assistance au ciblage
+Autorisation du porteur : 28 novembre 2026.
+
+- TF-CONSOLE-123 : Calcul prévisionnel par getActionShotAnalysis uniquement, sans mutation.
+- TF-CONSOLE-124 : Prévisualiser destination légale au survol souris, au déplacement tactile et au focus clavier.
+- TF-CONSOLE-125 : Ne pas prévisualiser une source de Singularité ni un choix ambigu.
+- TF-CONSOLE-126 : Axe de tir pointillé, vert si efficace, ambre sinon.
+- TF-CONSOLE-127 : Contributions individuelles et puissance/résistance sur la cible, sans cacher les valeurs des cartes.
+- TF-CONSOLE-128 : Deux axes simultanés et distinction du déclencheur.
+- TF-CONSOLE-129 : Transmission contextuelle FR/EN, statique pendant ciblage.
+- TF-CONSOLE-130 : Effacer au départ, annulation, validation ou changement de contexte.
+- TF-CONSOLE-131 : Conserver placements directs et Undo, géométrie et ressources locales.
+- TF-CONSOLE-132 : Jouer/Apprendre, respecter les aides désactivées en entraînement.
+- TF-CONSOLE-133 : Tests de calcul, interaction souris/tactile/clavier et non-régression.
+
+Le tir prévisionnel n'est jamais un résultat acquis. Les cartes de déclenchement ne contribuent pas au calcul. Aucun uv ; validation réelle à démontrer.
