@@ -1653,3 +1653,48 @@ main.shell.forge-full{position:fixed;inset:0;height:100dvh;min-height:0;overflow
 .tfm-paper{background-color:#0a2234;}
 
 .tfm-help-tools{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:none;font-size:.75rem;}.tfm-help-tools button{min-height:30px;color:#d6edf9;background:#12354a;border:1px solid #518fae;border-radius:4px;padding:4px 8px;}.tfm-help-tools label{display:flex;align-items:center;gap:4px;}.tfm-dialog .tfm-manual{height:auto;flex:1;}.tfm-grid[data-diagram=double]>.inner:nth-child(7){outline:2px solid #ffd08a;}.tfm-grid[data-diagram=double]>.inner:is(:nth-child(8),:nth-child(9),:nth-child(12),:nth-child(17)){border-color:#8be0aa;}
+
+/* Compact manual: typography remains stable across reading densities. */
+.tfm-manual{font-family:Rajdhani,system-ui,sans-serif;gap:4px;height:100%;padding:4px;}
+.tfm-header{display:block;flex:none;}
+.tfm-command-bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:44px auto;align-items:center;gap:0 4px;border:1px solid #72858e;border-radius:6px;background:linear-gradient(175deg,#52636d,#263c4a 12%,#0d1b27 80%,#3d505b);padding:2px 3px;}
+.tfm-command-bar .world-logo{grid-column:2;grid-row:1;height:44px;width:auto;max-width:100%;object-fit:contain;}
+.tfm-command-bar .tfm-back{grid-column:1;grid-row:1;width:44px;height:44px;min-height:44px;background-color:#142937;background-position:center;background-size:100% 100%;background-repeat:no-repeat;color:transparent;}
+.tfm-command-bar h1{grid-column:1/-1;grid-row:2;font-size:clamp(1rem,3.2vw,1.35rem);line-height:1.15;padding:2px 4px;border:0;background:none;color:#ffd09a;}
+.tfm-content{--tfm-pad:clamp(10px,2.5vw,18px);--tfm-gap:10px;--tfm-scene:240px;--tfm-card:120px;--tfm-grid:260px;padding:var(--tfm-pad);font-size:1rem;line-height:1.4;scrollbar-color:#397d99 #0a2132;scrollbar-width:thin;}
+.tfm-content[data-density=compact]{--tfm-pad:8px;--tfm-gap:5px;--tfm-scene:190px;--tfm-card:110px;--tfm-grid:220px;}
+.tfm-content[data-density=adjusted]{--tfm-pad:5px;--tfm-gap:3px;--tfm-scene:132px;--tfm-card:84px;--tfm-grid:156px;}
+.tfm-content h2{font-size:clamp(1.25rem,4vw,1.65rem);line-height:1.2;margin:0 0 var(--tfm-gap);}
+.tfm-content p{margin:0 0 var(--tfm-gap);line-height:1.4;}
+.tfm-content .tfm-intro{margin:0 0 var(--tfm-gap);}
+.tfm-content .tfm-separator{display:block;height:12px;margin:0 0 var(--tfm-gap);}
+.tfm-content[data-density=adjusted] .tfm-separator{height:6px;}
+.tfm-content .tfm-scene{max-height:var(--tfm-scene);margin:0 auto var(--tfm-gap);}
+.tfm-content .tfm-card{max-width:var(--tfm-card);}
+.tfm-content .tfm-grid{max-width:var(--tfm-grid);margin:var(--tfm-gap) auto;}
+.tfm-content .tfm-shot,.tfm-content .tfm-example{margin:var(--tfm-gap) 0;padding:var(--tfm-gap);}
+.tfm-content .tfm-tip{margin:var(--tfm-gap) 0 0;padding:var(--tfm-gap) 8px;}
+.tfm-content .tfm-tip p{margin:2px 0 0;}
+.tfm-toc section{margin:0 0 4px;padding:0;}
+.tfm-toc h3{margin:0;}
+.tfm-toc .tfm-chapter-toggle{display:flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:3px 7px;border:0;background:none;color:#a9e7ff;}
+.tfm-chapter-toggle span{flex:1;}
+.tfm-chapter-toggle small{font-size:1.1rem;}
+.tfm-toc .tfm-page-link{width:calc(100% - 14px);margin:3px 7px;min-height:44px;}
+.tfm-toc [hidden]{display:none!important;}
+.tfm-content[data-density=adjusted] .tfm-chapter-toggle img{width:25px;height:25px;}
+.tfm-card-face{position:relative;aspect-ratio:1;border:2px solid var(--tf-faction);border-radius:7px;overflow:hidden;background:#080e19;--tf-faction:#b66be9;box-shadow:inset 0 0 0 1px #ffffff35,inset 0 0 8px var(--tf-faction);}
+.tfm-card-face[data-suit=hearts]{--tf-faction:#ff793b;}.tfm-card-face[data-suit=diamonds]{--tf-faction:#f6cf41;}.tfm-card-face[data-suit=spades]{--tf-faction:#42baff;}.tfm-card-face[data-suit=clubs]{--tf-faction:#72db51;}
+.tfm-card .tfm-card-face .tf-ship{width:100%;height:100%;object-fit:cover;border:0;border-radius:0;}
+.tfm-card-face .tf-card-corner{top:1px;left:1px;right:1px;display:flex;align-items:center;justify-content:space-between;background:none;padding:0;}
+.tfm-card-face .tf-card-corner strong{background:#07101ddd;padding:2px 4px;color:white;font-size:1rem;}
+.tfm-card-face .tf-alliance{width:14px;height:14px;color:white;background:#07101daa;}
+.tfm-card-face .tf-card-bottom{font-size:.8rem;}
+.tfm-card-face .tf-attack-factions{position:absolute;bottom:2px;left:2px;display:flex;gap:2px;}
+.tfm-card-face .tf-attack-factions i{width:5px;height:5px;background:#8dcde5;}
+.tfm-card-face .tf-attack-factions i[data-faction=Nova]{background:#ff793b;}.tfm-card-face .tf-attack-factions i[data-faction=Vector]{background:#f6cf41;}.tfm-card-face .tf-attack-factions i[data-faction=Aegis]{background:#42baff;}.tfm-card-face .tf-attack-factions i[data-faction=Solaris]{background:#72db51;}
+.tfm-card figcaption{font-size:.75rem;line-height:1.2;}
+.tfm-dock{flex:none;display:grid;gap:3px;padding:2px;border:1px solid #4b829a;border-radius:6px;background:linear-gradient(#19394c,#0a2132);}
+.tfm-pagination{text-align:center;font-size:.78rem;color:#a5ccdf;line-height:1.2;padding:2px;}
+.tfm-nav button{background:linear-gradient(155deg,#416475 0%,#18394d 13%,#0d2536 80%,#264e63);border-color:#6ba7c0;box-shadow:inset 0 0 0 2px #0c2535;min-height:44px;}
+@media(max-height:500px){.tfm-command-bar{grid-template-rows:44px;grid-template-columns:44px minmax(70px,1fr) minmax(0,2fr);}.tfm-command-bar h1{grid-column:3;grid-row:1;}.tfm-command-bar .world-logo{height:34px;}.tfm-content{--tfm-scene:140px;}}
