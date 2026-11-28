@@ -1191,6 +1191,55 @@ async function skydeckStatisticsScreens(){
  console.log("Skydeck statistics: 8 scenarios, 8 viewports, FR/EN, offline and navigation");
 }
 
+async function thunderfighterStatisticsScreens(){
+ const scenarios=[[0,0,0,"—"],[1,0,0,"100 %"],[0,1,0,"0 %"],[0,0,1,"—"],[1,7,2,"13 %"],[5,5,10,"50 %"],[100,0,50,"100 %"],[999,999,999,"50 %"]];
+ const sizes=[[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]];
+ for(const locale of ["fr","en"]){
+  const context=await browser.newContext({locale:locale==="fr"?"fr-FR":"en-US",reducedMotion:"reduce",viewport:{width:390,height:844}});
+  try{
+   await context.addInitScript(lang=>localStorage.setItem("cardforge.language.v1",lang),locale);
+   const page=await context.newPage();
+   await page.goto(HOST+"#game/gridcannon/statistics");
+   await page.locator(".tf-stat-panel").waitFor();
+   const snapshot=()=>page.evaluate(async()=>{
+    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("cardforge",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    try{return await Promise.all(["sessions","results","statistics"].map(name=>new Promise((resolve,reject)=>{const r=db.transaction(name,"readonly").objectStore(name).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);})))}finally{db.close();}
+   });
+   for(const [won,lost,abandoned,rate] of scenarios){
+    const total=won+lost+abandoned;
+    const fixture={gameId:"gridcannon",played:total,won,lost,abandoned};
+    await page.evaluate(async fixture=>{
+     const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("cardforge",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+     try{await new Promise((resolve,reject)=>{const tx=db.transaction("statistics","readwrite");tx.objectStore("statistics").put(fixture);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+    },fixture);
+    const before=await snapshot();
+    await page.reload();await page.locator(".tf-stat-panel").waitFor();
+    assert.equal(await page.locator('[data-stat="rate"]').textContent(),rate);
+    const needle=page.locator(".tf-stat-needle");
+    assert.equal(await needle.count(),won+lost?1:0);
+    if(won+lost)assert.equal(Number(await needle.getAttribute("data-rate")),won/(won+lost));
+    for(const [key,value] of Object.entries({won,lost,abandoned,total}))assert.equal(await page.locator('[data-stat="'+key+'"]').textContent(),new Intl.NumberFormat(locale).format(value));
+    assert.deepEqual(await page.locator(".tf-stat-distribution li b").allTextContents(),[won,lost,abandoned].map(n=>total?new Intl.NumberFormat(locale).format(Math.round(n/total*100))+" %":"—"));
+    for(const [width,height] of sizes){
+     await page.setViewportSize({width,height});await page.evaluate(()=>document.fonts.ready);
+     await page.locator(".tf-stat img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+     const fits=await page.locator(".tf-stat").evaluate(node=>({height:document.documentElement.scrollHeight,width:document.documentElement.scrollWidth,clipped:[...node.querySelectorAll("button,h1,h2,dt,dd,.tf-stat-distribution li,.tf-stat-gauge,.tf-stat-total small")].filter(el=>{const r=el.getBoundingClientRect();return r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1||el.scrollWidth>el.clientWidth+1}).map(el=>el.textContent)}));
+     assert.ok(fits.height<=height+1&&fits.width<=width+1&&!fits.clipped.length,JSON.stringify({locale,width,height,fixture,fits}));
+    }
+    assert.deepEqual(await snapshot(),before);
+   }
+   assert.equal(await page.locator("#game-title").textContent(),locale==="fr"?"Bilan opérationnel":"Operational report");
+   await page.getByRole("button",{name:locale==="fr"?"Paramètres":"Settings",exact:true}).click();
+   await page.waitForURL("**/#settings");await page.keyboard.press("Escape");await page.locator(".tf-stat-panel").waitFor();
+   await ready(page);const beforeOffline=await snapshot();await context.setOffline(true);await page.reload();await page.locator(".tf-stat-panel").waitFor();
+   assert.equal(await page.locator('[data-stat="rate"]').textContent(),"50 %");assert.deepEqual(await snapshot(),beforeOffline);
+   await page.getByRole("button",{name:locale==="fr"?"Retour à Thunderfighter":"Back to Thunderfighter"}).click();
+   await page.locator('.forge-menu[data-world="thunderfighter"]').waitFor();
+  }finally{await context.close();}
+ }
+ console.log("Thunderfighter statistics: 8 scenarios, 8 viewports, FR/EN, offline and read-only navigation");
+}
+
 async function coldOfflineGameChunks(){
  const context=await browser.newContext({locale:"fr-FR",viewport:{width:390,height:844},reducedMotion:"reduce"});
  try{
@@ -1294,6 +1343,7 @@ try{
   browser=await chromium.launch({headless:true});
   await coldOfflineGameChunks();
   await skydeckStatisticsScreens();
+  await thunderfighterStatisticsScreens();
   await skydeckLearningParity();
   await immersiveScreens();
   await stalePreviewRecovery();
