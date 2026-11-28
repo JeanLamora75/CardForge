@@ -19,7 +19,7 @@ import {thunderCardView,thunderCardLabel} from "../application/thunderfighter-ca
 import {ThunderTacticalCard,ThunderCardDetail,ThunderCardFace} from "./ThunderfighterCard.tsx";
 import {contextualThunderTarget,contextualThunderActions,specialThunderActions,isThunderActionLegal,type BoardTarget,type SpecialSelection} from "../application/thunderfighter-targets.ts";
 
-type Session = Pick<PersistentGameSession<ThunderfighterState, ThunderfighterAction>, "getState" | "getLegalActions" | "dispatch">;
+type Session = Pick<PersistentGameSession<ThunderfighterState, ThunderfighterAction>, "getState" | "getLegalActions" | "dispatch" | "canUndo" | "undo">;
 const inventory = new Map(makeDeckWithJokers().map(card => [card.id, card]));
 const equipmentSlots = ["spades-1","diamonds-1","hearts-1","clubs-1","joker-1","joker-2"] as const;
 const options = { gameId: THUNDERFIGHTER_GAME_ID, rulesVersion: THUNDERFIGHTER_RULES_VERSION, formatVersion: 1 };
@@ -78,6 +78,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const [legal, setLegal] = useState<readonly ThunderfighterAction[]>([]);
   const [selection, setSelection] = useState<ThunderfighterAction | null>(null);
   const [busy, setBusy] = useState(true);
+  const [undoNotice,setUndoNotice]=useState(false);
   const [effect,setEffect]=useState<{kind:string;serial:number;shots:ThunderShot[];action:ThunderfighterAction["type"]}|null>(null);
   useEffect(()=>{if(!effect)return;const timer=setTimeout(()=>setEffect(null),700);return()=>clearTimeout(timer);},[effect]);
   const effectSerial=useRef(0);
@@ -157,6 +158,20 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
       setNotice("Impossible de rejouer : la sauvegarde a peut-être changé. Aucune partie active n'a été abandonnée.");
     } finally { setBusy(false); }
   }
+  async function cancelOrder(){
+    if(busy||committing.current)return;
+    if(selection||special||targetChoice){cancelSelection();return;}
+    if(!session.current?.canUndo())return;
+    committing.current=true;setBusy(true);
+    try {
+      const restored=await session.current.undo();
+      if(restored.accepted){
+        setState(restored.state);setLegal(session.current.getLegalActions());setEffect(null);
+        setUndoNotice(true);setNotice(en?"Tactical formation restored.":"Dispositif tactique restauré.");
+      }
+    }catch(error){setNotice(storageRecoveryMessage(error,"write"));}
+    finally{committing.current=false;setBusy(false);}
+  }
   function directAction(action: ThunderfighterAction) {
     return action.type==="draw-card" || action.type==="skip-replacement" || action.type==="draw-replacement" || action.type==="draw-search" || action.type==="place-figure" || action.type==="place-number";
   }
@@ -178,6 +193,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     setBusy(true);
     try {
       let result = await session.current.dispatch(action);
+      if(result.accepted)setUndoNotice(false);
       // Draw only when preparation has just ended and no tactical alternative exists.
       if(result.accepted && (action.type==="skip-replacement" || action.type==="draw-replacement" || state.phase==="replacement-figures") && result.state.phase==="playing") {
         const nextActions=session.current.getLegalActions();
@@ -272,10 +288,12 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const instruction=recoveryAvailable?(en?"No compatible position. Use tactical equipment.":"Aucune position compatible. Utilisez un équipement tactique."):armorRequired?(en?"Armor required · select the indicated enemy.":"Armure obligatoire · sélectionnez l’adversaire indiqué."):state?.pendingFigures.length?(en?"Deploy in a highlighted sector.":"Déployez le contact dans un secteur signalé."):en?"Drag or select a highlighted destination.":"Glissez ou sélectionnez une destination.";
   const shotPreview=state&&selection?getActionShotAnalysis(state,selection):[];
   const transmissionTone=special?"special":recoveryAvailable||armorRequired?"alert":effect?.kind==="shot"?"success":"normal";
-  const transmissionTitle=special?(special.cardId.startsWith("joker-")?(en?"SINGULARITY ENGAGED":"SINGULARITÉ ENGAGÉE"):(en?"TACTICAL EXTRACTION":"EXTRACTION TACTIQUE")):recoveryAvailable?(en?"TACTICAL GRID BLOCKED":"DISPOSITIF SATURÉ"):armorRequired?(en?"ENEMY ARMOR":"ARMURE ADVERSE"):special?(en?"EQUIPMENT ENGAGED":"ÉQUIPEMENT ACTIVÉ"):state?.pendingFigures.length?(en?"HOSTILE CONTACT":"CONTACT HOSTILE"):state?.pendingNumeric?(en?"INCOMING REINFORCEMENT":"RENFORT EN APPROCHE"):replacementOffer?(en?"TACTICAL PREPARATION":"PRÉPARATION TACTIQUE"):state?.phase==="searching"?(en?"RADAR SEARCH":"RECHERCHE RADAR"):effect?.kind==="shot"?(en?"TARGET NEUTRALIZED":"CIBLE NEUTRALISÉE"):(en?"COMMAND READY":"COMMANDEMENT PRÊT");
+  const canUndo=!!session.current?.canUndo();
+  const undoReady=canUndo&&!selection&&!special&&!targetChoice;
+  const transmissionTitle=undoNotice&&!selection&&!special&&!targetChoice?(en?"COUNTER-ORDER RECEIVED":"CONTRE-ORDRE REÇU"):special?(special.cardId.startsWith("joker-")?(en?"SINGULARITY ENGAGED":"SINGULARITÉ ENGAGÉE"):(en?"TACTICAL EXTRACTION":"EXTRACTION TACTIQUE")):recoveryAvailable?(en?"TACTICAL GRID BLOCKED":"DISPOSITIF SATURÉ"):armorRequired?(en?"ENEMY ARMOR":"ARMURE ADVERSE"):special?(en?"EQUIPMENT ENGAGED":"ÉQUIPEMENT ACTIVÉ"):state?.pendingFigures.length?(en?"HOSTILE CONTACT":"CONTACT HOSTILE"):state?.pendingNumeric?(en?"INCOMING REINFORCEMENT":"RENFORT EN APPROCHE"):replacementOffer?(en?"TACTICAL PREPARATION":"PRÉPARATION TACTIQUE"):state?.phase==="searching"?(en?"RADAR SEARCH":"RECHERCHE RADAR"):effect?.kind==="shot"?(en?"TARGET NEUTRALIZED":"CIBLE NEUTRALISÉE"):(en?"COMMAND READY":"COMMANDEMENT PRÊT");
   const maneuver=special?(choosingSource?(en?"Select a highlighted source pile.":"Sélectionnez une pile source signalée."):special.from!==undefined?(en?"Select a highlighted destination.":"Sélectionnez une destination signalée."):(en?"Select a pile to extract.":"Sélectionnez la pile à extraire.")):null;
   const transmissionInstruction=selection?(preview?.message??(en?"Review and authorize the maneuver.":"Vérifiez et autorisez la manœuvre.")):maneuver??(state?.pendingFigures.length||state?.pendingNumeric?(tutorial&&!hintsEnabled&&!armorRequired&&!recoveryAvailable?(en?"Awaiting your orders.":"En attente de vos ordres."):instruction):replacementOffer?(en?"Replace a fighter or engage combat.":"Remplacez un chasseur ou engagez le combat."):state?.phase==="replacement-draw"?(en?"Reveal the replacement fighter.":"Révélez le chasseur de remplacement."):state?.phase==="searching"?(en?"Reveal a card to locate hostile contacts.":"Révélez une carte pour localiser les contacts hostiles."):(en?"Reveal the next card or use available equipment.":"Révélez la prochaine carte ou activez un équipement disponible."));
-  const narrative=effect?.kind==="shot"?(en?"Command confirms hostile contact neutralized.":"Le commandement confirme la neutralisation du contact hostile."):effect?.kind==="armor"?(en?"Enemy defenses reinforced.":"Les défenses adverses se renforcent."):effect?.action==="extract"?(en?"Extraction complete. Flight sector cleared.":"Extraction terminée. Secteur de vol dégagé."):effect?.action==="reassign"?(en?"Tactical trajectory updated.":"Trajectoire tactique actualisée."):special?(en?"Tactical systems engaged. Awaiting your orders.":"Systèmes tactiques engagés. En attente de vos ordres."):recoveryAvailable?(en?"Command requests tactical support.":"Le commandement requiert un soutien tactique."):state?.pendingFigures.length?(en?"Radar has detected a hostile signature.":"Le radar a détecté une signature hostile."):state?.pendingNumeric?(en?"Incoming fighter identified by command.":"Renfort identifié par le poste de commandement."):(en?"Command channel open.":"Canal du commandement ouvert.");
+  const narrative=undoNotice?(en?"Tactical formation restored. Awaiting orders.":"Dispositif restauré. En attente de nouvelles instructions."):undoReady?(en?"Order reversible until the next contact.":"Ordre annulable avant le prochain contact."):effect?.kind==="shot"?(en?"Command confirms hostile contact neutralized.":"Le commandement confirme la neutralisation du contact hostile."):effect?.kind==="armor"?(en?"Enemy defenses reinforced.":"Les défenses adverses se renforcent."):effect?.action==="extract"?(en?"Extraction complete. Flight sector cleared.":"Extraction terminée. Secteur de vol dégagé."):effect?.action==="reassign"?(en?"Tactical trajectory updated.":"Trajectoire tactique actualisée."):special?(en?"Tactical systems engaged. Awaiting your orders.":"Systèmes tactiques engagés. En attente de vos ordres."):recoveryAvailable?(en?"Command requests tactical support.":"Le commandement requiert un soutien tactique."):state?.pendingFigures.length?(en?"Radar has detected a hostile signature.":"Le radar a détecté une signature hostile."):state?.pendingNumeric?(en?"Incoming fighter identified by command.":"Renfort identifié par le poste de commandement."):(en?"Command channel open.":"Canal du commandement ouvert.");
   const scannerAction=fallbackActions.find(a=>a.type==="draw-card"||a.type==="draw-search"||a.type==="draw-replacement"||a.type==="skip-replacement");
   const scannerLabel=scannerAction?.type==="skip-replacement"?(en?"Engage combat":"Engager le combat"):scannerAction?.type==="draw-replacement"?(en?"Reveal replacement":"Révéler le renfort"):(en?"Reveal next card":"Révéler la prochaine carte");
   const equipmentCount=equipmentSlots.filter(id=>specialThunderActions(legal,id).length>0).length;
@@ -286,7 +304,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const detail=state&&inspected?thunderCardView(state,inspected,language,revealed):null;
   function renderCard(id:string){const view=state?thunderCardView(state,id,language,revealed):null;return view?<ThunderTacticalCard key={id} card={view} locale={language} onInspect={()=>{inspectTrigger.current=document.activeElement as HTMLElement;setInspected(id);}}/>:null;}
   if(state&&(state.outcome==="win"||state.outcome==="loss"))return <ThunderfighterEnding state={state} tutorial={tutorial} language={language} busy={busy} notice={notice} onReplay={()=>void replay()} onExitTutorial={onExitTutorial}/>;
-  return <section className={`thunder-board${tutorial?" tf-training":""}${state?.outcome==="in-progress"?" tf-live":""}`} aria-labelledby="thunder-title" onKeyDown={event=>{if(event.key==="Escape"&&!event.defaultPrevented&&(selection||targetChoice||special)&&!inspected){event.preventDefault();event.stopPropagation();if(!busy)cancelSelection();}}}>
+  return <section className={`thunder-board${tutorial?" tf-training":""}${state?.outcome==="in-progress"?" tf-live":""}`} aria-labelledby="thunder-title" onKeyDown={event=>{if(event.key==="Escape"&&!event.defaultPrevented&&(selection||targetChoice||special||canUndo)&&!inspected){event.preventDefault();event.stopPropagation();if(!busy)void cancelOrder();}}}>
     <h2 id="thunder-title" className="thunder-sr-only">Poste de commandement</h2>
     {!state?<p className="thunder-notice" role="status" aria-live="polite">{notice}</p>:null}
     {!state ? <button type="button" className="primary-action" onClick={() => void start()} disabled={busy}>Commencer une partie</button> : <>
@@ -346,8 +364,8 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
         <p className="tf-preview-line thunder-sr-only" aria-live="polite">{selection&&preview?preview.message:null}</p>
         {shotPreview.length?<div className="thunder-sr-only" aria-live="polite" data-i18n-ignore>{shotPreview.map(shot=><p key={shot.figureId}>{thunderCardView(state,shot.figureId,language)?.label}: {shot.power}/{shot.resistance} — {shot.success?(en?"Target neutralized":"Cible neutralisée"):(en?"Insufficient power":"Puissance insuffisante")}. {shot.contributors.map(c=>c.power).join(" + ")}.</p>)}</div>:null}
 
-        <button type="button" className="back-link tf-critical-cancel" disabled={busy||!(selection||special||targetChoice)} onClick={cancelSelection}>
-          <span className="tf-critical-indicator" aria-hidden="true"/><span className="tf-critical-symbol" aria-hidden="true">×</span><strong>{en?"CANCEL":"ANNULER"}</strong><small>{en?"Order":"Ordre"}</small>
+        <button type="button" className="back-link tf-critical-cancel" disabled={busy||!(selection||special||targetChoice||canUndo)} onClick={()=>void cancelOrder()} data-undo={undoReady}>
+          <span className="tf-critical-indicator" aria-hidden="true"/><span className="tf-critical-symbol" aria-hidden="true">{undoReady?"↶":"×"}</span><strong>{en?"CANCEL":"ANNULER"}</strong><small>{undoReady?(en?"Last order":"Dernier ordre"):en?"Order":"Ordre"}</small>
         </button>
         <button ref={confirmButton} type="button" className="primary-action tf-critical-validate" disabled={busy||!selection||!preview?.accepted} onClick={()=>void confirm()}>
           <span className="tf-critical-indicator" aria-hidden="true"/><span className="tf-critical-symbol" aria-hidden="true">✓</span><strong>{en?"VALIDATE":"VALIDER"}</strong><small>{selection?.type==="assign-armor"?(en?"Armor":"Blindage"):selection?.type==="extract"?(en?"Extraction":"Extraction"):selection?.type==="reassign"?(en?"Maneuver":"Manœuvre"):selection?.type==="start-replacement"?(en?"Replacement":"Remplacement"):(en?"Order":"Ordre")}</small>
