@@ -1,0 +1,139 @@
+{
+  "resource_count": 23,
+  "png_count": 6,
+  "svg_count": 17,
+  "resources": [
+    {
+      "file": "tf-manual-command-bridge.png",
+      "type": "png",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    },
+    {
+      "file": "tf-manual-enemy-armor.png",
+      "type": "png",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    },
+    {
+      "file": "tf-manual-fleet-assembly.png",
+      "type": "png",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    },
+    {
+      "file": "tf-manual-hero-mission.png",
+      "type": "png",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    },
+    {
+      "file": "tf-manual-icon-01-mission.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-02-alliances.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-03-cards.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-04-deployment.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-05-fire.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-06-systems.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-07-armor.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-08-console.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-icon-09-results.svg",
+      "type": "svg",
+      "viewBox": "0 0 128 128"
+    },
+    {
+      "file": "tf-manual-interception.png",
+      "type": "png",
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB"
+    },
+    {
+      "file": "tf-manual-nav-back.svg",
+      "type": "svg",
+      "viewBox": "0 0 420 120"
+    },
+    {
+      "file": "tf-manual-nav-next.svg",
+      "type": "svg",
+      "viewBox": "0 0 420 120"
+    },
+    {
+      "file": "tf-manual-nav-prev.svg",
+      "type": "svg",
+      "viewBox": "0 0 420 120"
+    },
+    {
+      "file": "tf-manual-nav-toc.svg",
+      "type": "svg",
+      "viewBox": "0 0 420 120"
+    },
+    {
+      "file": "tf-manual-page-frame.svg",
+      "type": "svg",
+      "viewBox": "0 0 1414 2000"
+    },
+    {
+      "file": "tf-manual-tactical-separator.svg",
+      "type": "svg",
+      "viewBox": "0 0 1200 64"
+    },
+    {
+      "file": "tf-manual-terminal-texture.png",
+      "type": "png",
+      "width": 1448,
+      "height": 1086,
+      "mode": "RGB"
+    },
+    {
+      "file": "tf-manual-tip-frame.svg",
+      "type": "svg",
+      "viewBox": "0 0 1100 320"
+    },
+    {
+      "file": "tf-manual-title-banner.svg",
+      "type": "svg",
+      "viewBox": "0 0 1200 220"
+    }
+  ],
+  "notes": [
+    "Production limitée aux ressources jugées réellement utiles.",
+    "Habillage et navigation en SVG pour réduire le poids et faciliter l’intégration responsive.",
+    "Aucune intégration GitHub ni exécution de CI réalisée dans ce lot."
+  ]
+}
