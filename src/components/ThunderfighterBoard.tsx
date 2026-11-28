@@ -19,7 +19,7 @@ import {thunderCardView,thunderCardLabel} from "../application/thunderfighter-ca
 import {ThunderTacticalCard,ThunderCardDetail,ThunderCardFace} from "./ThunderfighterCard.tsx";
 import {contextualThunderTarget,contextualThunderActions,specialThunderActions,isThunderActionLegal,type BoardTarget,type SpecialSelection} from "../application/thunderfighter-targets.ts";
 
-type Session = Pick<PersistentGameSession<ThunderfighterState, ThunderfighterAction>, "getState" | "getLegalActions" | "dispatch" | "canUndo" | "undo">;
+type Session = Pick<PersistentGameSession<ThunderfighterState, ThunderfighterAction>, "getState" | "getLegalActions" | "dispatch" | "canUndo" | "undo" | "abandon">;
 const inventory = new Map(makeDeckWithJokers().map(card => [card.id, card]));
 const equipmentSlots = ["spades-1","diamonds-1","hearts-1","clubs-1","joker-1","joker-2"] as const;
 const options = { gameId: THUNDERFIGHTER_GAME_ID, rulesVersion: THUNDERFIGHTER_RULES_VERSION, formatVersion: 1 };
@@ -72,7 +72,7 @@ export function previewThunderfighterAction(state: ThunderfighterState, action: 
     changingCards: after.physicalCardCount === 54,
   };
 }
-export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = true, onReplayTutorial, onExitTutorial, language="fr" }: { tutorial?: boolean; hintsEnabled?: boolean; onReplayTutorial?: () => void; onExitTutorial?:()=>void; language?:Locale }) {
+export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = true, onReplayTutorial, onExitTutorial, missionRequest=0, onMissionExit, language="fr" }: { tutorial?: boolean; hintsEnabled?: boolean; onReplayTutorial?: () => void; onExitTutorial?:()=>void; missionRequest?:number; onMissionExit?:()=>void; language?:Locale }) {
   const session = useRef<Session | null>(null);
   const [state, setState] = useState<ThunderfighterState | null>(null);
   const [legal, setLegal] = useState<readonly ThunderfighterAction[]>([]);
@@ -80,6 +80,26 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const [aim,setAim]=useState<BoardTarget|null>(null);
   const [busy, setBusy] = useState(true);
   const [undoNotice,setUndoNotice]=useState(false);
+  const missionDialog=useRef<HTMLDialogElement>(null);
+  const seenMissionRequest=useRef(missionRequest);
+  const [missionConfirm,setMissionConfirm]=useState(false);
+  const [missionError,setMissionError]=useState("");
+  useEffect(()=>{
+    if(seenMissionRequest.current===missionRequest||busy)return;
+    seenMissionRequest.current=missionRequest;
+    if(!state||state.outcome!=="in-progress"){onMissionExit?.();return;}
+    setMissionConfirm(false);setMissionError("");setAim(null);missionDialog.current?.showModal();
+  },[missionRequest,busy,state,onMissionExit]);
+  async function abandonMission(){
+    if(busy||committing.current||!session.current)return;
+    committing.current=true;setBusy(true);setMissionError("");
+    try{
+      const next=await session.current.abandon();
+      if(!next.accepted)throw new Error("Mission not active");
+      missionDialog.current?.close();setSelection(null);setSpecial(null);setTargetChoice(null);setAim(null);setEffect(null);setUndoNotice(false);setState(next.state);setLegal([]);
+    }catch{setMissionError(language==="en"?"Withdrawal could not be saved. Your mission remains active.":"Impossible d’enregistrer le repli. Votre mission reste active.");}
+    finally{committing.current=false;setBusy(false);}
+  }
   const [effect,setEffect]=useState<{kind:string;serial:number;shots:ThunderShot[];action:ThunderfighterAction["type"]}|null>(null);
   useEffect(()=>{if(!effect)return;const timer=setTimeout(()=>setEffect(null),700);return()=>clearTimeout(timer);},[effect]);
   const effectSerial=useRef(0);
@@ -313,8 +333,16 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const revealed=search?.visible?search.revealedNumerics:[];
   const detail=state&&inspected?thunderCardView(state,inspected,language,revealed):null;
   function renderCard(id:string){const view=state?thunderCardView(state,id,language,revealed):null;return view?<ThunderTacticalCard key={id} card={view} locale={language} onInspect={()=>{inspectTrigger.current=document.activeElement as HTMLElement;setInspected(id);}}/>:null;}
-  if(state&&(state.outcome==="win"||state.outcome==="loss"))return <ThunderfighterEnding state={state} tutorial={tutorial} language={language} busy={busy} notice={notice} onReplay={()=>void replay()} onExitTutorial={onExitTutorial}/>;
+  if(state&&state.outcome!=="in-progress")return <ThunderfighterEnding state={state} tutorial={tutorial} language={language} busy={busy} notice={notice} onReplay={()=>void replay()} onExitTutorial={onExitTutorial}/>;
   return <section className={`thunder-board${tutorial?" tf-training":""}${state?.outcome==="in-progress"?" tf-live":""}`} aria-labelledby="thunder-title" onKeyDown={event=>{if(event.key==="Escape"&&!event.defaultPrevented&&(selection||targetChoice||special||canUndo)&&!inspected){event.preventDefault();event.stopPropagation();if(!busy)void cancelOrder();}}}>
+    <dialog ref={missionDialog} className="tf-mission-dialog tf-ending-dialog" data-i18n-ignore aria-label={en?"Mission menu":"Menu de mission"} onCancel={e=>{e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}}}>
+      <header><div><small>THUNDERFIGHTER</small><h3>{missionConfirm?(en?"AUTHORIZE WITHDRAWAL":"AUTORISER LE REPLI"):(en?"MISSION IN PROGRESS":"MISSION EN COURS")}</h3></div></header>
+      <div className="tf-mission-content">
+        <div className="tf-mission-metrics"><span>{en?"Neutralized":"Neutralisés"}<strong>{state?.defeatedFigures?.length??0}/12</strong></span><span>{en?"Deck":"Pioche"}<strong>{state?.drawPile.length??0}</strong></span><span>{en?"Reserve":"Réserve"}<strong>{state?.specialReserve.length??0}</strong></span></div>
+        {missionConfirm?<><p>{tutorial?(en?"End this training without recording statistics?":"Terminer cet entraînement sans enregistrer de statistiques ?"):(en?"End this mission permanently? It will count as an abandonment, not a defeat.":"Mettre définitivement fin à cette mission ? Elle sera comptée comme un abandon, pas une défaite.")}</p><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>void abandonMission()}>{en?"Confirm abandonment":"Confirmer l’abandon"}</button><button type="button" disabled={busy} onClick={()=>setMissionConfirm(false)}>{en?"Cancel":"Annuler"}</button></>:<><button type="button" disabled={busy} onClick={()=>missionDialog.current?.close()}>{en?"Resume mission":"Reprendre la mission"}</button><button type="button" disabled={busy} onClick={()=>{missionDialog.current?.close();onMissionExit?.();}}>{tutorial?(en?"Leave training":"Quitter l’entraînement"):(en?"Suspend mission":"Suspendre la mission")}</button><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>setMissionConfirm(true)}>{en?"Abandon mission":"Abandonner la mission"}</button></>}
+        {missionError?<p role="alert">{missionError}</p>:null}
+      </div>
+    </dialog>
     <h2 id="thunder-title" className="thunder-sr-only">Poste de commandement</h2>
     {!state?<p className="thunder-notice" role="status" aria-live="polite">{notice}</p>:null}
     {!state ? <button type="button" className="primary-action" onClick={() => void start()} disabled={busy}>Commencer une partie</button> : <>
