@@ -336,7 +336,23 @@ async function immersiveScreens(){
     await page.goto(HOST+"#game/"+id);await page.locator(".forge-menu").waitFor();
 
 
-    await page.locator(".forge-command").filter({hasText:/Règles|Rules/i}).click();await page.locator(".context-page,.tfm-manual,.sd-manual").waitFor();
+    await page.locator(".forge-command").filter({hasText:/Règles|Rules/i}).click();await page.locator(".context-page,.tfm-manual,.sd-manual,.gdm-book,.msm-manual").waitFor();
+    if(id==="loot-the-loop"){
+      const manual=page.locator(".msm-manual");
+      await manual.locator(".msm-cover-copy button").click();
+      assert.equal(await manual.locator(".msm-toc section>button").count(),8);
+      await manual.locator(".msm-toc section>button").first().click();
+      await manual.locator(".msm-page-links button").first().click();
+      for(let n=0;n<24;n++){
+        assert.equal(await manual.locator(".msm-pagination").textContent(),"Page "+(n+1)+"/24");
+        for(const img of await manual.locator(".msm-body img").all())await img.evaluate(i=>i.decode());
+        assert.ok(await manual.locator(".msm-nav").evaluate(n=>n.getBoundingClientRect().bottom<=innerHeight+1));
+        if(n<23)await manual.locator(".msm-nav button").last().click();
+      }
+      assert.ok(await manual.locator(".msm-nav button").last().isDisabled());
+      await manual.locator(".msm-nav button").nth(1).click();
+      assert.equal(await manual.locator(".msm-toc section>button").count(),8);
+    }
     if(id==="gridcannon"){
       const manual=page.locator(".tfm-manual"),toggles=manual.locator(".tfm-chapter-toggle");
       assert.equal(await toggles.count(),9);
@@ -710,7 +726,7 @@ async function journey(locale,mobile){
         await page.locator('.settings-top-back').click();
       }
       await page.goto(HOST+'#game/'+game.id+'/rules');
-      await page.getByRole('heading',{name:game.id==='gridcannon'?/Manuel de l’Amiral|Admiral’s manual/:/Règles et mécanismes|Rules and mechanics/}).waitFor();
+      await page.getByRole('heading',{name:game.id==='gridcannon'?/Manuel de l’Amiral|Admiral’s manual/:game.id==='loot-the-loop'?/Dossier d’enquête|Investigation dossier/:/Règles et mécanismes|Rules and mechanics/}).waitFor();
       assert.equal(await page.locator('html').getAttribute('lang'),locale);
     }
     // Grim Delve inspection must not change the saved game or reveal hidden monsters.
@@ -926,7 +942,7 @@ async function journey(locale,mobile){
           assert.ok(await offline.locator('.thunder-grid img.tf-ship').evaluateAll(nodes=>nodes.every(n=>n.complete&&n.naturalWidth>0)));
         }else await offline.getByText(/Partie locale restaurée|Partie restaurée sans remélange|Partie reprise · sauvegarde locale|Game resumed · local save|Game restored|restored without/).first().waitFor({timeout:10000});
         await offline.goto(HOST+'#game/'+game.id+'/rules',{waitUntil:'domcontentloaded'});
-        await offline.getByRole('heading',{name:game.id==='gridcannon'?/Manuel de l’Amiral|Admiral’s manual/:/Règles et mécanismes|Rules and mechanics/}).waitFor();
+        await offline.getByRole('heading',{name:game.id==='gridcannon'?/Manuel de l’Amiral|Admiral’s manual/:game.id==='loot-the-loop'?/Dossier d’enquête|Investigation dossier/:/Règles et mécanismes|Rules and mechanics/}).waitFor();
       }
       // Prepared valid snapshots exercise special actions on the actual offline production board.
       await offline.goto(HOST+'#game/gridcannon/board');

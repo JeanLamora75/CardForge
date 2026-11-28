@@ -24,6 +24,7 @@ const GameLearning = lazy(() => import("./components/GameLearning.tsx"));
 const Rulebook = lazy(() => import("./components/GameLearning.tsx").then(module => ({default: module.Rulebook})));
 const ThunderfighterRulebook = lazy(() => import("./components/ThunderfighterRulebook.tsx"));
 const GrimDelveRulebook = lazy(() => import("./components/GrimDelveRulebook.tsx"));
+const MidnightSyndicateRulebook = lazy(() => import("./components/MidnightSyndicateRulebook.tsx"));
 const SkydeckRulebook = lazy(() => import("./components/SkydeckRulebook.tsx"));
 const ThunderfighterStatistics = lazy(() => import("./components/ThunderfighterStatistics.tsx"));
 const SkydeckStatistics = lazy(() => import("./components/SkydeckStatistics.tsx"));
@@ -119,6 +120,7 @@ function GameDetail({
   if(game.id==="card-capture"&&section==="statistics")return <SkydeckStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="clear-the-dungeon"&&section==="rules")return <GrimDelveRulebook language={language} onBack={onBack}/>;
   if(game.id==="gridcannon"&&section==="rules")return <ThunderfighterRulebook language={language} onBack={onBack}/>;
+  if(game.id==="loot-the-loop"&&section==="rules")return <MidnightSyndicateRulebook language={language} onBack={onBack}/>;
   if(game.id==="card-capture"&&section==="rules")return <SkydeckRulebook language={language} onBack={onBack}/>;
   if (section === "detail") return <WorldMenu key={game.id} id={game.id} title={game.title} language={language} active={progress.indicator==="active"} onBack={onBack} onBoard={()=>{setLearn(false);go("board");}} onLearn={()=>{setLearn(true);go("board");}} onRules={()=>go("rules")} onStats={()=>go("statistics")}/>;
   return (
@@ -265,16 +267,17 @@ export default function App() {
   const settingsSurface=route.page==="settings"||route.page==="about";
   const thunderSurface=route.page==="game"&&route.gameId==="gridcannon"&&(route.section==="board"||route.section==="rules"||route.section==="statistics");
   const msSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="board";
+  const msManualSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="rules";
   const grimManualSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="rules";
   const grimSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="board";
   const skySurface=route.page==="game"&&route.gameId==="card-capture"&&(route.section==="board"||route.section==="rules"||route.section==="statistics");
   const currentGame = route.page === "game" ? games.find(game => game.id === route.gameId) : undefined;
 
   return (
-    <main ref={surfaceRef} className={`shell ${immersive?"forge-full":route.page==="catalog"?"forge-home":settingsSurface?"forge-settings-surface":thunderSurface?"thunder-command-surface":grimManualSurface?"gdm-surface":grimSurface?"grim-command-surface":msSurface?"ms-command-surface":skySurface?"sd-command-surface":""}`}>
+    <main ref={surfaceRef} className={`shell ${immersive?"forge-full":route.page==="catalog"?"forge-home":settingsSurface?"forge-settings-surface":thunderSurface?"thunder-command-surface":msManualSurface?"msm-surface":grimManualSurface?"gdm-surface":grimSurface?"grim-command-surface":msSurface?"ms-command-surface":skySurface?"sd-command-surface":""}`}>
       {route.page==="catalog"||settingsSurface?<WorldBackdrop slug="cardforge"/>:null}
       {skySurface?<picture className="sd-deck-backdrop" aria-hidden="true"><source media="(orientation:landscape)" srcSet={import.meta.env.BASE_URL+"art/boards/skydeck/landscape.webp"}/><img src={import.meta.env.BASE_URL+"art/boards/skydeck/portrait.webp"} alt="" draggable={false}/></picture>:null}
-      {!immersive&&!thunderSurface&&!grimSurface&&!grimManualSurface&&!msSurface&&!skySurface?<header className={route.page==="catalog"?"topbar forge-gallery-header":settingsSurface?"topbar forge-settings-header":"topbar"}>
+      {!immersive&&!thunderSurface&&!grimSurface&&!grimManualSurface&&!msManualSurface&&!msSurface&&!skySurface?<header className={route.page==="catalog"?"topbar forge-gallery-header":settingsSurface?"topbar forge-settings-header":"topbar"}>
         <button ref={brandRef} className="brand" type="button" onClick={() => navigate(HOME)}
           aria-label="CardForge, retour au catalogue">
           {route.page==="catalog"||settingsSurface?<WorldLogo slug="cardforge" title="CardForge"/>:<><span className="brand-icon" aria-hidden="true">♠</span> CardForge</>}
