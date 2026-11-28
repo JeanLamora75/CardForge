@@ -911,11 +911,13 @@ async function journey(locale,mobile){
       const tf=offline.locator('.thunder-board');
       const tfSave=saved.gridcannon;
       const ids=[...['hearts','diamonds','clubs','spades'].flatMap(s=>Array.from({length:13},(_,i)=>s+'-'+(i+1))),'joker-1','joker-2'];
-      for(const scenario of ['extract','reassign','armor','search','replacement']){
+      for(const scenario of ['extract','reassign','armor','search','replacement','aim-fail','aim-success']){
         const grid=Array.from({length:9},(_,i)=>['hearts-'+(i+2)]);
-        const enemy='spades-11',reserve=scenario==='extract'?['clubs-1']:scenario==='reassign'?['joker-1']:[];
-        const figureSlots=Array(12).fill(null);figureSlots[0]=enemy;
-        const pendingNumeric=scenario==='armor'?'spades-2':null;
+        const aimingScenario=scenario.startsWith('aim-');
+        if(aimingScenario){grid[1]=['diamonds-7'];grid[4]=[scenario==='aim-success'?'hearts-6':'clubs-10'];grid[7]=['clubs-6'];if(scenario==='aim-success')grid[4]=['diamonds-6'];}
+        const enemy=aimingScenario?'diamonds-12':'spades-11',reserve=scenario==='extract'?['clubs-1']:scenario==='reassign'?['joker-1']:[];
+        const figureSlots=Array(12).fill(null);figureSlots[aimingScenario?1:0]=enemy;
+        const pendingNumeric=aimingScenario?'diamonds-8':scenario==='armor'?'spades-2':null;
         if(scenario==='armor')grid[0]=['diamonds-10'];
         const phase=scenario==='search'?'searching':scenario==='replacement'?'replacement-offer':'playing';
         const defeatedFigures=scenario==='search'?[enemy]:[];
@@ -934,6 +936,28 @@ async function journey(locale,mobile){
         await thunderScreens(offline,label+'-'+scenario);
         assert.equal(await tf.locator('[data-equipment-id]').count(),6);
         assert.equal(await tf.locator('[data-equipment-status="ready"]').count(),reserve.length);
+        if(aimingScenario){
+          const destination=target('pile',7);
+          // Focus exercises the keyboard path on both viewport types without committing.
+          await destination.focus();
+          const prediction=tf.locator('.tf-shot-preview[data-figure="diamonds-12"]');
+          await prediction.waitFor();
+          assert.equal(await prediction.getAttribute('data-success'),String(scenario==='aim-success'));
+          assert.ok((await prediction.textContent()).includes(scenario==='aim-success'?'13/12':'7/12'));
+          assert.deepEqual(await readSaved(offline,'gridcannon'),fixture);
+          await destination.evaluate(el=>el.blur());
+          await prediction.waitFor({state:'detached'});
+          if(!mobile){await destination.hover();await prediction.waitFor();await tf.locator('.tf-console-heading').hover();await prediction.waitFor({state:'detached'});}
+          await interact(offline,destination,mobile);
+          const after=await waitSavedChanged(offline,'gridcannon',fixture);
+          assert.equal(after.state.defeatedFigures.includes(enemy),scenario==='aim-success');
+          assert.equal(await tf.locator('.thunder-confirm[data-selected=true]').count(),0);
+          assert.ok(await tf.locator('.tf-critical-cancel').isEnabled());
+          await interact(offline,tf.locator('.tf-critical-cancel'),mobile);
+          await waitSavedChanged(offline,'gridcannon',after);
+          assert.deepEqual(await readSaved(offline,'gridcannon'),fixture);
+          continue;
+        }
         if(scenario==='search'){
           assert.equal(await tf.locator('[data-card-id="clubs-2"]').count(),0);
           await selectAction();const after=await waitSavedChanged(offline,'gridcannon',fixture);
