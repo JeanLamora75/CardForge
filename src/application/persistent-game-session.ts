@@ -10,6 +10,8 @@ export interface PersistentGameSession<State, Action> {
   getLegalActions(): readonly Action[];
   validateState(): ValidationResult;
   getSaveStatus(): SaveStatus;
+  canUndo(): boolean;
+  undo(): Promise<TransitionResult<State>>;
   /** A rejected action does not cause a database write. */
   dispatch(action: Readonly<Action>): Promise<TransitionResult<State>>;
 }
@@ -88,6 +90,7 @@ function createPersistentSession<State, Action, Setup>(
   saved: SavedGame<State>,
 ): PersistentGameSession<State, Action> {
   let current: State = structuredClone(saved.state);
+  let previous: State | null = null;
   let status: SaveStatus = 'saved';
   let queue: Promise<void> = Promise.resolve();
 
@@ -97,6 +100,25 @@ function createPersistentSession<State, Action, Setup>(
     getLegalActions: () => engine.getLegalActions(current),
     validateState: () => engine.validateState(current),
     getSaveStatus: () => status,
+    canUndo: () => previous !== null && engine.getOutcome(current) === 'in-progress',
+    undo() {
+      const run = async (): Promise<TransitionResult<State>> => {
+        if (previous === null || engine.getOutcome(current) !== 'in-progress') return {accepted:false,state:structuredClone(current),reason:'No reversible order'};
+        const candidate=structuredClone(previous);
+        assertValid(engine,candidate);
+        status='saving';
+        try {
+          const live=await storage.readGame<State>(saved.gameId);
+          if(!live || live.sessionId!==saved.sessionId || JSON.stringify(live.state)!==JSON.stringify(current)) throw new GameRestoreError('Save changed before undo');
+          await storage.commit({save:{...saved,state:candidate}});
+        } catch(error) {status='error';throw error;}
+        current=candidate;previous=null;status='saved';
+        return {accepted:true,state:structuredClone(current)};
+      };
+      const result=queue.then(run);
+      queue=result.then(()=>undefined,()=>undefined);
+      return result;
+    },
     dispatch(action) {
       // Copy caller-controlled inputs before the queued operation is evaluated.
       const command = structuredClone(action);
@@ -129,6 +151,7 @@ function createPersistentSession<State, Action, Setup>(
                 throw new GameRestoreError('Terminal state could not be restored');
               }
               assertValid(engine, persisted.state);
+              previous=null;
               current = structuredClone(persisted.state);
               status = 'saved';
               return { accepted: true, state: structuredClone(current) };
@@ -138,6 +161,9 @@ function createPersistentSession<State, Action, Setup>(
           status = 'error';
           throw error;
         }
+        const kind=(command as {type?:string}).type;
+        previous=saved.gameId==='gridcannon' && engine.getOutcome(candidate)==='in-progress' &&
+          ['place-number','place-figure','assign-armor','extract','reassign','start-replacement'].includes(kind??'') ? structuredClone(before):null;
         current = candidate;
         status = 'saved';
         return { accepted: true, state: structuredClone(current) };
