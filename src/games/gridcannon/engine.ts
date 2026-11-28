@@ -261,7 +261,7 @@ function validate(value: unknown): ValidationResult {
   if (s.rulesVersion !== THUNDERFIGHTER_RULES_VERSION) errors.push('incorrect rules version');
   if (!['initial-figures','replacement-offer','replacement-draw','replacement-figures','placing-figure','playing','searching'].includes(String(s.phase)))
     errors.push('invalid preparation phase');
-  if (!['in-progress','win','loss'].includes(String(s.outcome))) errors.push('invalid outcome');
+  if (!['in-progress','win','loss','abandoned'].includes(String(s.outcome))) errors.push('invalid outcome');
   if (s.outcome === 'loss' && !['armor','stalemate'].includes(String(s.lossReason))) errors.push('loss without a cause');
   if (s.outcome !== 'loss' && s.lossReason != null) errors.push('invalid loss cause');
   if (s.outcome === 'loss' && s.victoryScore != null) errors.push('loss with victory score');
@@ -278,13 +278,13 @@ function validate(value: unknown): ValidationResult {
   const empty = state.grid.flatMap((pile, cell) => pile.length ? [] : [cell]);
   if (state.grid.some(p => p.some(id => typeof id !== 'string' || !isNumber(id)))) errors.push('non-numeric grid card');
   if (state.pendingNumeric !== undefined && state.pendingNumeric !== null &&
-      (!isNumber(state.pendingNumeric) || state.phase !== 'playing' || state.outcome !== 'in-progress'))
+      (!isNumber(state.pendingNumeric) || state.phase !== 'playing' || (state.outcome !== 'in-progress' && state.outcome !== 'abandoned')))
     errors.push('invalid pending numeric');
   if ((state.phase !== 'playing' && state.pendingNumeric != null)) errors.push('numeric drawn during preparation');
   if ((state.searchBuffer ?? []).some(id => typeof id !== 'string' || !isNumber(id)))
     errors.push('invalid search buffer');
   if (state.phase === 'searching' && (
-      state.pendingNumeric != null || state.pendingFigures.length || state.outcome !== 'in-progress' ||
+      state.pendingNumeric != null || state.pendingFigures.length || (state.outcome !== 'in-progress' && state.outcome !== 'abandoned') ||
       state.figureSlots.some(id => id !== null && !(state.defeatedFigures ?? []).includes(id))))
     errors.push('invalid search phase');
   if (state.phase === 'searching' && (state.defeatedFigures??[]).length===12)
@@ -313,7 +313,7 @@ function validate(value: unknown): ValidationResult {
         resistance(state, armor.figureId) >= (rankOf(armor.figureId) === 13 ? 19 : 20)))
     errors.push('armor loss without excessive resistance');
 
-  if (state.outcome === 'in-progress' && state.victoryScore != null) errors.push('premature score');
+  if ((state.outcome === 'in-progress' || state.outcome === 'abandoned') && state.victoryScore != null) errors.push('premature score');
   const emptyIsAllowed = state.phase === 'replacement-draw' ? empty.length === 1
     : state.phase === 'playing' || state.phase === 'placing-figure' || state.phase === 'searching' ? true : empty.length === 0;
   if (!emptyIsAllowed || !['playing','placing-figure','searching'].includes(state.phase) && state.grid.some(p => p.length > 1))
