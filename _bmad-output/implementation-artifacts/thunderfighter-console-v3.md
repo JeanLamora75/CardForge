@@ -191,3 +191,20 @@ Autorisation du porteur : 28 novembre 2026.
 - TF-CONSOLE-133 : Tests de calcul, interaction souris/tactile/clavier et non-régression.
 
 Le tir prévisionnel n'est jamais un résultat acquis. Les cartes de déclenchement ne contribuent pas au calcul. Aucun uv ; validation réelle à démontrer.
+
+## V3.8 — Menu de mission
+Validation porteur : 28 novembre 2026.
+
+- TF-CONSOLE-134 : Flèche retour ouvre menu de mission active.
+- TF-CONSOLE-135 : Reprendre sans mutation.
+- TF-CONSOLE-136 : Suspendre après écriture achevée et retourner au menu ; entraînement non sauvegardé.
+- TF-CONSOLE-137 : Abandon explicite terminal.
+- TF-CONSOLE-138 : Confirmation seulement pour abandon.
+- TF-CONSOLE-139 : Résultat abandoned unique, sans défaite ni score.
+- TF-CONSOLE-140 : Direction artistique des écrans de fin.
+- TF-CONSOLE-141 : Sauvegarde terminale atomique, Undo invalidé.
+- TF-CONSOLE-142 : Apprendre isolé sans statistiques.
+- TF-CONSOLE-143 : FR/EN, hors ligne, focus et clavier.
+- TF-CONSOLE-144 : Tests des trois sorties, reprise, abandon et statistiques.
+
+L'abandon est une action administrative de fin de session, sans modification des règles de combat ni des zones de cartes. Les sauvegardes abandonnées restent lisibles et permettent de rejouer. Aucun uv. Validation CI à démontrer.
