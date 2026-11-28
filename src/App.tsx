@@ -24,6 +24,7 @@ const GameLearning = lazy(() => import("./components/GameLearning.tsx"));
 const Rulebook = lazy(() => import("./components/GameLearning.tsx").then(module => ({default: module.Rulebook})));
 const ThunderfighterRulebook = lazy(() => import("./components/ThunderfighterRulebook.tsx"));
 const SkydeckRulebook = lazy(() => import("./components/SkydeckRulebook.tsx"));
+const ThunderfighterStatistics = lazy(() => import("./components/ThunderfighterStatistics.tsx"));
 const SkydeckStatistics = lazy(() => import("./components/SkydeckStatistics.tsx"));
 const RegicideLearning = lazy(() => import("./components/RegicideLearning.tsx"));
 const RegicideRulebook = lazy(() => import("./components/RegicideRulebook.tsx"));
@@ -113,6 +114,7 @@ function GameDetail({
   const skyCommand = game.id === "card-capture" && section === "board";
   const immersiveCommand = thunderCommand || grimCommand || msCommand || skyCommand;
 
+  if(game.id==="gridcannon"&&section==="statistics")return <ThunderfighterStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="card-capture"&&section==="statistics")return <SkydeckStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="gridcannon"&&section==="rules")return <ThunderfighterRulebook language={language} onBack={onBack}/>;
   if(game.id==="card-capture"&&section==="rules")return <SkydeckRulebook language={language} onBack={onBack}/>;
@@ -259,7 +261,7 @@ export default function App() {
   const galleryScroll=useRef(0);
   const immersive=route.page==="game" && route.section==="detail";
   const settingsSurface=route.page==="settings"||route.page==="about";
-  const thunderSurface=route.page==="game"&&route.gameId==="gridcannon"&&(route.section==="board"||route.section==="rules");
+  const thunderSurface=route.page==="game"&&route.gameId==="gridcannon"&&(route.section==="board"||route.section==="rules"||route.section==="statistics");
   const msSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="board";
   const grimSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="board";
   const skySurface=route.page==="game"&&route.gameId==="card-capture"&&(route.section==="board"||route.section==="rules"||route.section==="statistics");
@@ -278,7 +280,7 @@ export default function App() {
       </header>:null}
       {settingsSaveFailed ? <p className="storage-warning" role="status" data-i18n-ignore>{language==="en"?"Your settings work for this session but could not be saved.":"Vos réglages s’appliquent pour cette session, mais n’ont pas pu être enregistrés."}</p> : null}
       {languageSaveFailed ? <p className="storage-warning" role="status" data-i18n-ignore>{language==="en"?"Your chosen language could not be saved for next time.":"Votre langue n’a pas pu être mémorisée pour la prochaine session."}</p> : null}
-      {error && !(route.page==="game"&&route.gameId==="card-capture"&&route.section==="statistics") ? <p className="storage-warning" role="alert">{error}</p> : null}
+      {error && !(route.page==="game"&&(route.gameId==="card-capture"||route.gameId==="gridcannon")&&route.section==="statistics") ? <p className="storage-warning" role="alert">{error}</p> : null}
       <OfflineReadiness language={language} />
       {route.page === "about" ? <CreditsPage language={language} onBack={()=>navigate({page:"settings"})} /> :
       route.page === "settings" ? <Settings onBack={back} onCredits={()=>navigate({page:"about"})} language={language} onLanguageChange={selectLanguage} preferences={preferences} onPreferencesChange={changePreferences} /> :
