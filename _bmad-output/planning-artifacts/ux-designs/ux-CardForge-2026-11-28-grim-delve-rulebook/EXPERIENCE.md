@@ -1,0 +1,26 @@
+---
+status: draft
+updated: 2026-11-28
+---
+# EXPERIENCE — Grim Delve : Grimoire
+## Foundation
+Refonte UI et pédagogique sans changement du moteur, de gameId, des sauvegardes, des statistiques ni des probabilités. React/TypeScript, PWA offline, FR/EN.
+## Information Architecture
+Sommaire + cible 24 pages : I Quête (mission, objectif) ; II Factions (Humains/Elfes, Orcs/Nécromanciens) ; III Bestiaire (résistances 11,12,13) ; IV Préparation (54 cartes, quatre colonnes de trois, main initiale) ; V Combat (première puissance admissible, seconde puissance suffisante, déclencheur de même faction, exemple valide/invalide, attaques parallèles, reprises/déplacements, verrouillage et fin de main) ; VI Jokers (puissance fixe 10, déclencheur universel et deux jokers distincts) ; VII Blessures (défausse explicite, septième dégât) ; VIII Destin (victoire, dernière main/épuisement, score).
+## Voice and Tone
+Terminologie réelle via grimCardView ; noms de personnages, factions et armes ; explications concrètes ; règles distinctes des conseils. Attribution Clear the Dungeon Classic 1.1.0, Mark S. Ball, sans attribuer les arbitrages CardForge à l'auteur.
+## Component Patterns
+GrimDelveRulebook.tsx et grim-delve-manual.ts proposés. Réutiliser grimCardView et présentation de GrimDelveCard en mode lecture seule, sans gestes de jeu. Navigation depuis App.tsx et GameLearning.tsx ; même contenu pour Jouer/Apprendre ; retour à l'écran d'origine sans changer la session. Précédent/sommaire/suivant, repère page/chapitre, focus au changement, retour clavier.
+## State Patterns
+Sommaire, page, consultation en partie, fermeture ; aucun effet métier ou sauvegarde lors de la lecture. Pas d'iframe ni scroll global/interne ; pagination adaptative si texte déborde, sans couper le contenu. FR/EN, portrait/paysage, huit résolutions cibles selon matrice existante.
+## Interaction Primitives
+Tactile et clavier, boutons libellés, focus visible, contrastes suffisants, symboles + texte plutôt que couleur seule, animations facultatives.
+## Key Flows
+Depuis menu : ouvrir Règles → sommaire → chapitre → page → retour au menu. En partie ou tutoriel : aide → règles → chapitre → reprendre exactement la même session.
+## Exactitude
+Moteur engine.ts : première puissance +10 >= résistance (min 1/2/3), deuxième somme >= résistance, troisième correspond à faction ou joker ; deux pouvoirs max, trois cartes distinctes. Une carte posée dans la main courante peut être reprise/déplacée uniquement si la configuration restante et la cible sont légales. Main vide reste ouverte jusqu'à clôture explicite, puis placements verrouillés. Dernière pioche 1 à 3 cartes ; pioche vide seule ne termine pas la partie ; clôture finale avec monstres restants = défaite. Septième dégât et douzième monstre = résultats immédiats. Score victoire = pioche restante, main exclue. Aucun score de victoire en défaite.
+## Critères de recette
+GD-RULES-01 à 34 validés : identité, sommaire, huit chapitres, cible 24 pages, navigation, aucun scroll, retour bandeau, orientations, pagination, cartes réelles, noms/factions, résistances, exemples, attaques partielles, verrouillage, jokers, dégâts, épuisement, score, conseils distincts, composant dédié, FR/EN, offline, Jouer/Apprendre, sauvegarde intacte, accessibilité, exemples vérifiés contre moteur, huit résolutions, CF-QUAL-01 à 13, BMAD.
+Tests à exécuter lors de l'intégration : npm test, npm run build, npm run verify:pwa, npm run test:e2e:production, tests ciblés de navigation et exemples déterministes. Aucun test exécuté à ce stade.
+## Statut
+Cadrage validé ; maquette de référence et inventaire physique non validés ; pas de code modifié. Workflow adapté sans uv, sans memlog automatisé ni revue indépendante. DESIGN et EXPERIENCE restent draft jusqu'à validation graphique.
