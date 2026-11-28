@@ -132,3 +132,23 @@ Validation porteur : 28 novembre 2026.
 | TF-CONSOLE-94 | Tests huit résolutions et états |
 
 Le logement de la carte reçoit les commandes de pioche, recherche et engagement. Les confirmations sensibles restent explicites dans le logement actif ; les choix ambigus demeurent accessibles. Aucun changement du moteur ni uv. La validation de rendu et CI reste à établir.
+
+## V3.5 — Commandes critiques permanentes
+Validation porteur : 28 novembre 2026.
+
+| ID | Critère |
+|---|---|
+| TF-CONSOLE-95 | Colonne fixe entre carte et arsenal |
+| TF-CONSOLE-96 | Deux boutons verticaux Annuler / Valider |
+| TF-CONSOLE-97 | Dimensions proches des logements arsenal |
+| TF-CONSOLE-98 | Séparation visuelle des commandes |
+| TF-CONSOLE-99 | État inactif grisé et désactivé |
+| TF-CONSOLE-100 | État actif coloré rouge/ambre |
+| TF-CONSOLE-101 | Pulsation douce de validation avec réduction de mouvement |
+| TF-CONSOLE-102 | Validation uniquement pour décision sensible légale ; annulation possible dès sélection spéciale ou ambiguë |
+| TF-CONSOLE-103 | Actions simples directes inchangées |
+| TF-CONSOLE-104 | Libellé stable et sous-libellé contextuel FR/EN |
+| TF-CONSOLE-105 | Style cockpit critique et témoins lumineux |
+| TF-CONSOLE-106 | Contrôler huit résolutions sans modification de hauteur ni recouvrement |
+
+Les commandes ne recouvrent plus la carte ni les équipements. Utiliser les fonctions existantes de validation et d'annulation ; conserver le moteur, les actions directes et les sauvegardes. Aucun uv. Recette et CI à démontrer.
