@@ -549,14 +549,14 @@ ID : victory · Chapitre : 9 · Visuel : scene:victory
 ### FR
 Amiral, la victoire exige la neutralisation des douze officiers.
 
-Si aucun officier vivant ne reste mais que les douze ne sont pas encore neutralisés, poursuivez la recherche : les chasseurs traversés sont gardés temporairement puis replacés sous la pioche dans leur ordre de rencontre après le nouveau déploiement ; les équipements rejoignent l’arsenal. À douze neutralisations, la victoire est acquise. Votre score est le nombre d’équipements non dépensés, de zéro à six.
+Si aucun officier vivant ne reste mais que les douze ne sont pas encore neutralisés, poursuivez la recherche : les chasseurs traversés sont gardés temporairement puis replacés sous la pioche dans leur ordre de rencontre après le nouveau déploiement ; les équipements rejoignent l’arsenal. Si une manœuvre spéciale neutralise le dernier officier vivant alors qu’un renfort attend son déploiement, ce renfort rejoint également les chasseurs temporairement mis de côté pour la recherche. À douze neutralisations, la victoire est acquise. Votre score est le nombre d’équipements non dépensés, de zéro à six.
 
 **Conseil tactique :** Ne confondez pas le compteur d’ennemis neutralisés avec le score final.
 
 ### EN
 Admiral, victory requires neutralizing all twelve officers.
 
-If no living officer remains but fewer than twelve are neutralized, continue searching: skipped fighters are held temporarily and returned to the bottom of the deck in encounter order after deployment; equipment joins the arsenal. At twelve neutralizations, you win. Your score is the number of unspent devices, from zero to six.
+If no living officer remains but fewer than twelve are neutralized, continue searching: skipped fighters are held temporarily and returned to the bottom of the deck in encounter order after deployment; equipment joins the arsenal. If a special maneuver neutralizes the last living officer while a reinforcement awaits deployment, that reinforcement also joins the fighters temporarily held for the search. At twelve neutralizations, you win. Your score is the number of unspent devices, from zero to six.
 
 **Tactical advice:** Do not confuse the neutralized count with the final score.
 
