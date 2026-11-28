@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {Locale} from "../i18n/language.ts";
 import {thunderArt} from "../application/thunderfighter-art.ts";
+import {ThunderCardFace} from "./ThunderfighterCard.tsx";
 import {thunderCardLabel} from "../application/thunderfighter-card-view.ts";
 import {thunderfighterManualPages as pages,type ThunderfighterManualPage} from "../application/thunderfighter-manual.ts";
 import {WorldLogo} from "./ImmersiveMenu";
@@ -12,7 +13,12 @@ const icons=["01-mission","02-alliances","03-cards","04-deployment","05-fire","0
 const chapters=[["Votre mission","Your mission"],["Les quatre factions","The four factions"],["Les forces en présence","Forces in play"],["Le déploiement tactique","Tactical deployment"],["Les règles d’engagement","Rules of engagement"],["L’arsenal tactique","Tactical arsenal"],["Les blindages adverses","Enemy armor"],["Le poste de commandement","Command station"],["L’issue de la mission","Mission outcome"]];
 function Card({id,language,note}:{id:string;language:Locale;note?:string}){
  const label=thunderCardLabel(id,language).replace(/^Amiral ·/,"Amiral adverse ·").replace(/^Admiral ·/,"Enemy Admiral ·");
- return <figure className="tfm-card"><img src={thunderArt[id]} alt={label}/><figcaption>{label}{note?<b>{note}</b>:null}</figcaption></figure>;
+ const [suit,n]=id.split("-"),rank=suit==="joker"?null:Number(n),figure=rank!==null&&rank>=11,special=rank===1||rank===null;
+ const factions:Record<string,string>={hearts:"Nova",diamonds:"Vector",spades:"Aegis",clubs:"Solaris"};
+ const faction=factions[suit]??null,alliance=suit==="joker"?null:["hearts","diamonds"].includes(suit)?"phoenix":"orion";
+ const attackFactions=figure?Object.keys(factions).filter(s=>rank===11||rank===12&&(["hearts","diamonds"].includes(s)=== (alliance==="phoenix"))||rank===13&&s===suit).map(s=>factions[s]):[];
+ const card={id,rank,suit:suit==="joker"?null:suit as "hearts"|"diamonds"|"clubs"|"spades",faction,alliance,label,role:"",rule:"",attackFactions,figure,special,defeated:false,armor:0,resistance:figure?rank:null,value:special?null:rank,compact:rank===null?"S":rank===1?"α":rank===11?"L":rank===12?"C":rank===13?"A":String(rank)} as import("../application/thunderfighter-card-view.ts").ThunderCardView;
+ return <figure className="tfm-card"><div className="tfm-card-face" data-suit={suit} role="img" aria-label={label}><ThunderCardFace card={card}/></div><figcaption>{label}{note?<b>{note}</b>:null}</figcaption></figure>;
 }
 function Visual({visual,language}:{visual:string;language:Locale}){
  const tr=(fr:string,en:string)=>language==="fr"?fr:en;
@@ -35,13 +41,24 @@ function Visual({visual,language}:{visual:string;language:Locale}){
 export default function ThunderfighterRulebook({language,onBack,initialPage}:{language:Locale;onBack?:()=>void;initialPage?:ThunderfighterManualPage}){
  const tr=(fr:string,en:string)=>language==="fr"?fr:en;
  const [page,setPage]=useState<ThunderfighterManualPage|null>(initialPage??null);
- const heading=useRef<HTMLHeadingElement>(null),body=useRef<HTMLDivElement>(null);
+ const [chapter,setChapter]=useState<number|null>(null);
+ const heading=useRef<HTMLHeadingElement>(null),body=useRef<HTMLDivElement>(null),inner=useRef<HTMLDivElement>(null);
  const index=pages.findIndex(p=>p.id===page),current=pages[index],copy=current?.[language==="fr"?"fr":"en"];
  useEffect(()=>{body.current?.scrollTo(0,0);heading.current?.focus({preventScroll:true});},[page]);
+ useEffect(()=>{
+  const node=body.current,content=inner.current;if(!node||!content)return;
+  let frame=0,disposed=false;
+  const fit=()=>{if(disposed)return;for(const density of ["normal","compact","adjusted"]){node.dataset.density=density;if(node.scrollHeight<=node.clientHeight+1)break;}node.dataset.overflow=String(node.scrollHeight>node.clientHeight+1);};
+  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(fit);};
+  const observer=new ResizeObserver(schedule);observer.observe(node);
+  const images=Array.from(content.querySelectorAll("img"));images.forEach(img=>img.addEventListener("load",schedule));
+  document.fonts.ready.then(()=>{if(!disposed)schedule();});
+  fit();return()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();images.forEach(img=>img.removeEventListener("load",schedule));};
+ },[page,chapter,language]);
  return <article className="tfm-manual" data-i18n-ignore aria-label={tr("Manuel de l’Amiral","Admiral’s manual")}>
- <header className="tfm-header">{onBack?<button onClick={onBack} aria-label={tr("Retour à Thunderfighter","Back to Thunderfighter")}>←</button>:null}<WorldLogo slug="thunderfighter" title="Thunderfighter"/><h1 style={{backgroundImage:`url("${asset("title-banner.svg")}")`,backgroundSize:"100% 100%"}} id={onBack?"game-title":undefined}>{tr("Manuel de l’Amiral","Admiral’s manual")}</h1></header>
- <section className="tfm-paper" style={{backgroundImage:`linear-gradient(#081b2ac0,#081b2ae8),url("${asset("terminal-texture.png")}")`}}><div ref={body} className="tfm-content"><h2 ref={heading} tabIndex={-1}>{copy?.title??tr("Table des matières","Contents")}</h2>
- {current&&copy?<><p className="tfm-intro">{copy.intro}</p><img className="tfm-separator" src={asset("tactical-separator.svg")} alt=""/><div className="tfm-copy">{copy.body.split(/(?<=[.!?])\s+/).map((s,i)=><p key={i}>{s}</p>)}</div><Visual visual={current.visual} language={language}/><aside className="tfm-tip"><b>{tr("Conseil tactique","Tactical advice")}</b><p>{copy.tip}</p></aside></>:<><img className="tfm-scene" src={asset("hero-mission.png")} alt=""/><p className="tfm-intro">{tr("Doctrine de combat spatial et opérations tactiques","Space combat doctrine and tactical operations")}</p><nav className="tfm-toc" aria-label={tr("Sommaire","Contents")}>{chapters.map((c,i)=><section key={i}><h3><img src={asset("icon-"+icons[i]+".svg")} alt=""/>{i+1}. {c[language==="fr"?0:1]}</h3>{pages.filter(p=>p.chapter===i+1).map(p=><button key={p.id} onClick={()=>setPage(p.id)}>{p[language==="fr"?"fr":"en"].title} ›</button>)}</section>)}</nav></>}
- </div><footer>{current?tr("Chapitre","Chapter")+" "+current.chapter+"/9 · "+tr("Page","Page")+" "+(index+1)+"/33":"Gridcannon V2 · Tom Francis (2019)"}</footer></section>
- {current?<nav className="tfm-nav" aria-label={tr("Pages","Pages")}><button disabled={index===0} onClick={()=>setPage(pages[index-1].id)}>‹ {tr("Précédent","Previous")}</button><button onClick={()=>setPage(null)}>{tr("Sommaire","Contents")}</button><button disabled={index===pages.length-1} onClick={()=>setPage(pages[index+1].id)}>{tr("Suivant","Next")} ›</button></nav>:null}</article>;
+ <header className="tfm-header"><div className="tfm-command-bar">{onBack?<button className="tfm-back" style={{backgroundImage:`url("${import.meta.env.BASE_URL}assets/hud/thunderfighter/v2/tf-nav-back.png")`}} onClick={onBack} aria-label={tr("Retour à Thunderfighter","Back to Thunderfighter")}>←</button>:null}<WorldLogo slug="thunderfighter" title="Thunderfighter"/><h1 id={onBack?"game-title":undefined}>{tr("Manuel de l’Amiral","Admiral’s manual")}</h1></div></header>
+ <section className="tfm-paper" style={{backgroundImage:`linear-gradient(#081b2ac0,#081b2ae8),url("${asset("terminal-texture.png")}")`}}><div ref={body} className="tfm-content" tabIndex={0} aria-label={tr("Page de lecture","Reading page")}><div ref={inner}><h2 ref={heading} tabIndex={-1}>{copy?.title??tr("Table des matières","Contents")}</h2>
+ {current&&copy?<><p className="tfm-intro">{copy.intro}</p><img className="tfm-separator" src={asset("tactical-separator.svg")} alt=""/><div className="tfm-copy">{copy.body.split(/(?<=[.!?])\s+/).map((s,i)=><p key={i}>{s}</p>)}</div><Visual visual={current.visual} language={language}/><aside className="tfm-tip"><b><span aria-hidden="true">◇ </span>{tr("Conseil tactique","Tactical advice")}</b><p>{copy.tip}</p></aside></>:<><p className="tfm-intro">{tr("Doctrine de combat spatial et opérations tactiques","Space combat doctrine and tactical operations")}</p><nav className="tfm-toc" aria-label={tr("Sommaire","Contents")}>{chapters.map((c,i)=><section key={i}><h3><button className="tfm-chapter-toggle" aria-expanded={chapter===i} aria-controls={"tfm-chapter-"+i} onClick={()=>setChapter(chapter===i?null:i)}><img src={asset("icon-"+icons[i]+".svg")} alt=""/><span>{i+1}. {c[language==="fr"?0:1]}</span><small>{chapter===i?"−":"+"}</small></button></h3><div id={"tfm-chapter-"+i} hidden={chapter!==i}>{pages.filter(p=>p.chapter===i+1).map(p=><button className="tfm-page-link" key={p.id} onClick={()=>setPage(p.id)}>{p[language==="fr"?"fr":"en"].title} ›</button>)}</div></section>)}</nav></>}
+ </div></div></section><div className="tfm-dock"><footer className="tfm-pagination">{current?tr("Chapitre","Chapter")+" "+current.chapter+"/9 · "+tr("Page","Page")+" "+(index+1)+"/33":"Gridcannon V2 · Tom Francis (2019)"}</footer>
+ {current?<nav className="tfm-nav" aria-label={tr("Pages","Pages")}><button disabled={index===0} onClick={()=>setPage(pages[index-1].id)}>‹ {tr("Précédent","Previous")}</button><button onClick={()=>setPage(null)}>{tr("Sommaire","Contents")}</button><button disabled={index===pages.length-1} onClick={()=>setPage(pages[index+1].id)}>{tr("Suivant","Next")} ›</button></nav>:null}</div></article>;
 }
