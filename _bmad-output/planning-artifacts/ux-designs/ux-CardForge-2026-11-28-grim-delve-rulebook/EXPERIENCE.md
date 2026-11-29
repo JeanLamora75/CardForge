@@ -1,6 +1,6 @@
 ---
-status: draft
-updated: 2026-11-28
+status: implemented-pending-verification
+updated: 2026-11-29
 ---
 # EXPERIENCE — Grim Delve : Grimoire
 ## Foundation
@@ -24,3 +24,6 @@ GD-RULES-01 à 34 validés : identité, sommaire, huit chapitres, cible 24 pages
 Tests à exécuter lors de l'intégration : npm test, npm run build, npm run verify:pwa, npm run test:e2e:production, tests ciblés de navigation et exemples déterministes. Aucun test exécuté à ce stade.
 ## Statut
 Cadrage validé ; maquette de référence et inventaire physique non validés ; pas de code modifié. Workflow adapté sans uv, sans memlog automatisé ni revue indépendante. DESIGN et EXPERIENCE restent draft jusqu'à validation graphique.
+
+## Révision V2 — 29 novembre 2026
+Validation explicite du porteur : GD-RULES-35 à 68. Sommaire unique illustré (35–40), zone utile et pagination (41–45), cartes et démonstrations (46–53), règle/à retenir/conseil (54–56), navigation et accès direct (57–58), 24 pages enrichies (59–60), audio et composant partagé FR/EN (61–64). Réutilisation exclusive des ressources existantes. Revue statique des exemples contre engine.ts et tests déterministes ajoutés. GD-RULES-65 à 67 : exécution de la matrice huit résolutions, validation métier complète et non-régressions encore requises. GD-RULES-68 : présente mise à jour. Aucun changement du moteur ou des sauvegardes. Pas de uv. Les statuts historiques ci-dessus sont remplacés par ce statut V2 ; aucune recette réussie revendiquée.
