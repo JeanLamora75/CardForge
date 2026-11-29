@@ -88,6 +88,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const missionDialog=useRef<HTMLDialogElement>(null);
   const seenMissionRequest=useRef(missionRequest);
   const [missionConfirm,setMissionConfirm]=useState(false);
+  const [missionOpen,setMissionOpen]=useState(false);
   const [missionError,setMissionError]=useState("");
   useEffect(()=>{
     if(seenMissionRequest.current===missionRequest)return;
@@ -99,7 +100,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     if(!dialog||!dialog.isConnected)return;
     if(!dialog.open){
       setMissionConfirm(false);setMissionError("");setAim(null);
-      dialog.showModal();
+      dialog.showModal();setMissionOpen(true);
     }
     seenMissionRequest.current=missionRequest;
   },[missionRequest,busy,state,onMissionExit]);
@@ -232,7 +233,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
       let autoDraw=false;
       if(result.accepted){setUndoNotice(false);setAutoBlocked(null);}
       // Draw only when preparation has just ended and no tactical alternative exists.
-      if(result.accepted && (action.type==="skip-replacement" || action.type==="draw-replacement" || state.phase==="replacement-figures") && result.state.phase==="playing") {
+      if(result.accepted && !automatic && (action.type==="skip-replacement" || action.type==="draw-replacement" || state.phase==="replacement-figures") && result.state.phase==="playing") {
         const nextActions=session.current.getLegalActions();
         if(nextActions.length===1 && nextActions[0].type==="draw-card") {
           setState(result.state);setLegal(nextActions);
@@ -276,11 +277,11 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     const id=state.pendingFigures[0];
     if(!id||id===autoBlocked||legal.length!==1||legal[0].type!=="place-figure")return;
     const action=legal[0];
-    const timer=setTimeout(()=>{
-      if(!committing.current&&!missionDialog.current?.open&&session.current?.getState().pendingFigures[0]===id)void confirm(action,true);
+    const timer=setInterval(()=>{
+      if(!committing.current&&!document.querySelector("dialog[open]")&&session.current?.getState().pendingFigures[0]===id){clearInterval(timer);void confirm(action,true);}
     },180);
-    return()=>clearTimeout(timer);
-  },[state,legal,busy,transfer,selection,special,targetChoice,inspected,autoBlocked]);
+    return()=>clearInterval(timer);
+  },[state,legal,busy,transfer,selection,special,targetChoice,inspected,autoBlocked,missionOpen]);
   const preview = state && selection ? previewThunderfighterAction(state, selection) : null;
   const figures = state?.figureSlots ?? [];
   const selectedTarget=selection?contextualThunderTarget(selection,figures,special):targetChoice;
@@ -375,7 +376,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   function renderCard(id:string){const view=state?thunderCardView(state,id,language,revealed):null;return view?<ThunderTacticalCard key={id} card={view} locale={language} onInspect={()=>{playThunderSound("activation","sounds",.4);inspectTrigger.current=document.activeElement as HTMLElement;setInspected(id);}}/>:null;}
   if(state&&state.outcome!=="in-progress")return <ThunderfighterEnding state={state} tutorial={tutorial} language={language} busy={busy} notice={notice} onReplay={()=>void replay()} onExitTutorial={onExitTutorial}/>;
   return <section className={`thunder-board${tutorial?" tf-training":""}${state?.outcome==="in-progress"?" tf-live":""}`} aria-labelledby="thunder-title" onKeyDown={event=>{if(event.key==="Escape"&&!event.defaultPrevented&&(selection||targetChoice||special||canUndo)&&!inspected){event.preventDefault();event.stopPropagation();if(!busy)void cancelOrder();}}}>
-    <dialog ref={missionDialog} className="tf-mission-dialog tf-ending-dialog" onClose={()=>{document.querySelector<HTMLButtonElement>(".tf-header-back")?.focus({preventScroll:true});}} data-i18n-ignore aria-label={en?"Mission menu":"Menu de mission"} onCancel={e=>{e.preventDefault();e.stopPropagation();if(!committing.current)missionDialog.current?.close();}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}}}>
+    <dialog ref={missionDialog} className="tf-mission-dialog tf-ending-dialog" onClose={()=>{setMissionOpen(false);document.querySelector<HTMLButtonElement>(".tf-header-back")?.focus({preventScroll:true});}} data-i18n-ignore aria-label={en?"Mission menu":"Menu de mission"} onCancel={e=>{e.preventDefault();e.stopPropagation();if(!committing.current)missionDialog.current?.close();}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}}}>
       <header><div><small>THUNDERFIGHTER</small><h3>{missionConfirm?(en?"AUTHORIZE WITHDRAWAL":"AUTORISER LE REPLI"):(en?"MISSION IN PROGRESS":"MISSION EN COURS")}</h3></div></header>
       <div className="tf-mission-content">
         <div className="tf-mission-metrics"><span>{en?"Neutralized":"Neutralisés"}<strong>{state?.defeatedFigures?.length??0}/12</strong></span><span>{en?"Deck":"Pioche"}<strong>{state?.drawPile.length??0}</strong></span><span>{en?"Reserve":"Réserve"}<strong>{state?.specialReserve.length??0}</strong></span></div>
