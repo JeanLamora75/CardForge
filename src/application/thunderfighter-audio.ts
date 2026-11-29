@@ -13,6 +13,7 @@ type Scene="off"|"menu"|"gameplay";
 type Channel="music"|"ambience"|"sounds";
 export type Cue={key:ThunderSound;delay:number;factor?:number};
 let scene:Scene="off",hidden=false,unlocked=false,finished=false;
+let finaleTimer:ReturnType<typeof setTimeout>|null=null;
 let volumes={music:0,ambience:0,sounds:0};
 const loops=new Map<ThunderSound,HTMLAudioElement>();
 const effects=new Map<HTMLAudioElement,{channel:Channel;factor:number}>();
@@ -21,7 +22,7 @@ function create(key:ThunderSound,loop:boolean){
  try{if(typeof Audio==="undefined")return null;const a=new Audio(new URL("assets/audio/thunderfighter/"+thunderAudioFiles[key]+".wav",document.baseURI).href);a.loop=loop;return a;}catch{return null;}
 }
 function stop(a:HTMLAudioElement){a.pause();try{a.currentTime=0;}catch{}}
-function clearEffects(){for(const timer of timers)clearTimeout(timer);timers.clear();for(const a of effects.keys())stop(a);effects.clear();}
+function clearEffects(){if(finaleTimer!==null){clearTimeout(finaleTimer);finaleTimer=null;}for(const timer of timers)clearTimeout(timer);timers.clear();for(const a of effects.keys())stop(a);effects.clear();}
 function sync(){
  const wanted=new Map<ThunderSound,number>();
  if(unlocked&&!hidden&&scene!=="off"&&!finished){
@@ -33,7 +34,7 @@ function sync(){
 }
 export function setThunderScene(next:Scene){if(next!==scene){clearEffects();scene=next;finished=false;}sync();}
 export function unlockThunderAudio(){unlocked=true;sync();}
-export function setThunderHidden(value:boolean){hidden=value;if(value)clearEffects();sync();}
+export function setThunderHidden(value:boolean){hidden=value;if(value){if(finaleTimer!==null)finished=true;clearEffects();}sync();}
 export function updateThunderAudio(s:SharedSettings){volumes={music:s.musicVolume,ambience:s.ambienceVolume,sounds:s.soundsVolume};for(const [a,e] of effects){a.volume=Math.min(1,volumes[e.channel]/100*e.factor);if(!volumes[e.channel]){stop(a);effects.delete(a);}}if(!volumes.sounds){for(const timer of timers)clearTimeout(timer);timers.clear();}sync();}
 export function playThunderSound(key:ThunderSound,channel:Channel="sounds",factor=1){
  if(!unlocked||hidden||scene==="off"||!volumes[channel]||(finished&&channel==="sounds"&&key!=="button"&&key!=="activation"))return;
@@ -47,7 +48,11 @@ export function playThunderCues(cues:readonly Cue[]){
 }
 export function resetThunderEffects(){clearEffects();}
 export function setThunderFinished(value:boolean){if(finished===value)return;finished=value;clearEffects();sync();}
-export function finishThunderMission(outcome:"win"|"loss"|"abandoned"){setThunderFinished(true);playThunderSound(outcome==="win"?"victory":"defeat","music",.8);}
+export function finishThunderMission(outcome:"win"|"loss"|"abandoned",cues:readonly Cue[]=[]){
+ clearEffects();playThunderCues(cues);
+ const finish=()=>{finaleTimer=null;finished=true;sync();playThunderSound(outcome==="win"?"victory":"defeat","music",.8);};
+ if(cues.length&&volumes.sounds&&!hidden&&unlocked){finaleTimer=setTimeout(finish,Math.max(...cues.map(c=>c.delay))+250);}else finish();
+}
 export function thunderActionCues(action:ThunderfighterAction,before:ThunderfighterState,after:ThunderfighterState,shots:readonly ThunderShot[]):Cue[]{
  const cues:Cue[]=[];
  const add=(key:ThunderSound,delay=0,factor=1)=>cues.push({key,delay,factor});
@@ -61,6 +66,6 @@ export function thunderActionCues(action:ThunderfighterAction,before:Thunderfigh
  }
  if(after.pendingFigures.some(id=>!before.pendingFigures.includes(id)))add("alert",160,.55);
  for(const id of after.specialReserve.filter(id=>!before.specialReserve.includes(id)))add(id.startsWith("joker-")?"singularity":"alpha",180,.4);
- shots.forEach((shot,i)=>{const delay=i*170;add("laser",delay+30,.85);const success=after.defeatedFigures.includes(shot.figureId)&&!before.defeatedFigures.includes(shot.figureId);add(success?"impact":"dissipate",delay+150,.75);if(success)add("neutralize",delay+270,.8);});
+ shots.forEach((shot,i)=>{const delay=i*170;add("laser",delay+30,.85);const success=(after.defeatedFigures??[]).includes(shot.figureId)&&!(before.defeatedFigures??[]).includes(shot.figureId);add(success?"impact":"dissipate",delay+150,.75);if(success)add("neutralize",delay+270,.8);});
  return cues;
 }
