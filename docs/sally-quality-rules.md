@@ -39,3 +39,37 @@ Liste minimale convenue avec Amelia, fichiers individuels présents et contrôl�
 ## Rangement des livraisons
 
 Les ZIP sont extractibles à la racine mais ne contiennent aucun fichier documentaire à ce niveau : README, manifestes et aperçus vont dans `docs/assets/<jeu>/`, ressources de production dans `public/assets/`. Voir `docs/repository-layout.md`. Ne pas écraser le README principal.
+
+## Extension obligatoire CF-QUAL-14 à 32 — 29 novembre 2026
+Validée explicitement par le porteur. Applicable à tous les jeux et écrans, y compris les composants communs.
+
+| ID | Exigence bloquante |
+|---|---|
+| CF-QUAL-14 | Maquette de référence dimensionnée avant développement. |
+| CF-QUAL-15 | Définir les zones utiles des illustrations. |
+| CF-QUAL-16 | Marges de sécurité explicites pour les textes. |
+| CF-QUAL-17 | Contrôler les dimensions minimales et maximales. |
+| CF-QUAL-18 | Tester les données extrêmes et les deux langues. |
+| CF-QUAL-19 | Détecter automatiquement les débordements. |
+| CF-QUAL-20 | Détecter automatiquement les chevauchements. |
+| CF-QUAL-21 | Contrôler le décodage et la visibilité des illustrations. |
+| CF-QUAL-22 | Produire des captures réelles du navigateur. |
+| CF-QUAL-23 | Comparer les captures à la maquette cotée. |
+| CF-QUAL-24 | Revue graphique obligatoire selon le rôle Sally. |
+| CF-QUAL-25 | Exécuter effectivement les tests selon le rôle Murat. |
+| CF-QUAL-26 | Interdiction de valider des tests non exécutés. |
+| CF-QUAL-27 | Corriger les régressions avant publication. |
+| CF-QUAL-28 | Valider graphiquement Jouer et Apprendre. |
+| CF-QUAL-29 | Contrôler animations, pertinence et préférences. |
+| CF-QUAL-30 | Branche dédiée de validation avant main. |
+| CF-QUAL-31 | Rapport de recette avec preuves à chaque livraison graphique. |
+| CF-QUAL-32 | Application à tous les jeux CardForge. |
+
+### Circuit de livraison obligatoire
+1. Sally : maquette cotée, zones utiles et critères mesurables ; validation fonctionnelle du porteur avant implémentation si nouveau choix.
+2. Amelia : faisabilité, inventaire des assets, branche dédiée ; aucun changement UI non validé sur main.
+3. Murat : compilation, tests métier et E2E réellement exécutés sur le SHA candidat, huit résolutions 320×568, 360×640, 390×844, 412×915, 768×1024, 844×390, 1024×768, 1920×1080, FR/EN, états vide/nominal/extrême, mouvement on/off, parcours Jouer/Apprendre et hors ligne pertinents. Captures PNG et résultats exportés. Vérifier rectangles utiles, collisions, débordements, contenu visible, décodage, focus, absence de scroll. Une capture seule ne prouve pas la réussite des tests.
+4. Sally : examiner effectivement les captures et comparer aux cotes ; aucun verdict sur des captures non accessibles. Amelia corrige sur la branche et fait rejouer les contrôles sur le nouveau SHA.
+5. Rapport de recette sous _bmad-output/test-artifacts/ : SHA, commandes, résultats, matrice, liens aux captures, écarts et verdicts. Publication main uniquement si preuves disponibles, aucun échec ni contrôle obligatoire manquant. Une modification ultérieure invalide les preuves concernées. La recette du porteur porte sur l'expérience, pas sur les défauts élémentaires.
+
+Statuts : conception ; candidat ; bloqué (preuve inaccessible/échec) ; validé ; publié. Les agents sont des rôles, pas des processus indépendants ; indiquer qui a réellement effectué les contrôles. Aucun uv. Ce circuit remplace la publication directe non vérifiée ; les documents de conception et de qualité peuvent être publiés sur main sans changement de code. La mise en œuvre CI et la protection de branche devront être vérifiées avant la prochaine livraison graphique ; ce texte ne prétend pas les activer.
