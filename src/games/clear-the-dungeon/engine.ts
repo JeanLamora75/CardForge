@@ -68,7 +68,7 @@ function validate(value: unknown): ValidationResult {
   const state=value;
   if(state.rulesVersion!==GRIM_DELVE_RULES_VERSION) errors.push('rules version mismatch');
   if(state.phase!=='attack' && state.phase!=='finished') errors.push('invalid phase');
-  if(!['in-progress','win','loss'].includes(String(state.outcome))) errors.push('invalid outcome');
+  if(!['in-progress','win','loss','abandoned'].includes(String(state.outcome))) errors.push('invalid outcome');
   if((state.phase==='finished') !== (state.outcome!=='in-progress')) errors.push('phase/outcome mismatch');
   if(!Number.isSafeInteger(state.handNumber) || (state.handNumber as number)<1) errors.push('invalid hand number');
   if(!Array.isArray(state.columns) || state.columns.length!==4 || !state.columns.every(c=>Array.isArray(c)&&c.length<=3)) errors.push('invalid monster columns');
@@ -112,6 +112,7 @@ function validate(value: unknown): ValidationResult {
   if(state.outcome==='in-progress' && (damages.length>=7 || defeated.length===12)) errors.push('terminal condition not applied');
   if(state.outcome==='win' && defeated.length!==12) errors.push('invalid victory');
   if(state.outcome==='loss' && damages.length!==7 && draws.length>0) errors.push('invalid loss');
+  if(state.outcome==='abandoned' && (state.endReason != null || state.victoryScore != null || damages.length>=7 || defeated.length===12)) errors.push('invalid abandonment');
   if(state.outcome==='in-progress' && (state.endReason != null || state.victoryScore != null)) errors.push('unexpected terminal metadata');
   if(state.outcome==='win' && (state.endReason !== undefined && state.endReason !== 'victory' ||
       state.victoryScore !== undefined && state.victoryScore !== draws.length)) errors.push('invalid victory metadata');
