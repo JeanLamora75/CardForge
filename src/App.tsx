@@ -3,6 +3,7 @@ import { readLanguage, saveLanguage, type Locale } from "./i18n/language.ts";
 import { localizeSurface } from "./i18n/surface.ts";
 import { readSharedSettings, saveSharedSettings, type SharedSettings } from "./application/shared-settings.ts";
 import { resumeAudio, suspendAudio, updateAudioPreferences, setThemedMusic } from "./application/audio.ts";
+import {setThunderScene,setThunderHidden,unlockThunderAudio,updateThunderAudio,playThunderSound} from "./application/thunderfighter-audio.ts";
 import { setSkydeckScene, setSkydeckHidden, unlockSkydeckAudio, updateSkydeckAudio, playSkydeckSound } from "./application/skydeck-audio.ts";
 import { canPlay, games, type GameEntry, type GameId } from "./catalog";
 import {
@@ -127,7 +128,7 @@ function GameDetail({
   if (section === "detail") return <WorldMenu key={game.id} id={game.id} title={game.title} language={language} active={progress.indicator==="active"} onBack={onBack} onBoard={()=>{setLearn(false);go("board");}} onLearn={()=>{setLearn(true);go("board");}} onRules={()=>go("rules")} onStats={()=>go("statistics")}/>;
   return (
     <section className={`detail ${game.accent}${thunderCommand?" thunder-command-page":grimCommand?" grim-command-page":msCommand?" ms-command-page":skyCommand?" sd-command-page":""}`} aria-labelledby="game-title">
-      {skyCommand?<header className="sd-command-header" data-i18n-ignore><button type="button" aria-label={language==="en"?"Back to Skydeck":"Retour à Skydeck"} onClick={onBack}><img className="sd-back-icon" src={import.meta.env.BASE_URL+"art/icons/skydeck/arrow-right.webp"} alt=""/></button><h1 id="game-title" ref={titleRef} tabIndex={-1}><img src={import.meta.env.BASE_URL+"art/logos/skydeck/board.webp"} alt="Skydeck"/></h1><div id="sd-header-options"/><button type="button" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>{playSkydeckSound(thunderHelp?"close":"open");setThunderHelp(v=>!v);}}><img src={import.meta.env.BASE_URL+"art/icons/skydeck/help.webp"} alt=""/></button><button type="button" className="settings-button" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}><img src={import.meta.env.BASE_URL+"art/icons/skydeck/settings.webp"} alt=""/></button></header>:msCommand?<header className="ms-header" data-i18n-ignore><button type="button" aria-label={language==="en"?"Back":"Retour"} onClick={onBack}><img src={import.meta.env.BASE_URL+"art/icons/midnight-syndicate/back.webp"} alt=""/></button><h1 id="game-title" ref={titleRef} tabIndex={-1}><img src={import.meta.env.BASE_URL+"art/logos/midnight-syndicate/board.webp"} alt="Midnight Syndicate"/></h1><button type="button" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>setThunderHelp(v=>!v)}><img src={import.meta.env.BASE_URL+"art/icons/midnight-syndicate/help.webp"} alt=""/></button><button type="button" className="settings-button" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}><img src={import.meta.env.BASE_URL+"art/icons/midnight-syndicate/settings.webp"} alt=""/></button></header>:grimCommand?<header className="gd-command-header" data-i18n-ignore><button type="button" className="gd-nav gd-back" aria-label={language==="en"?"Back to Grim Delve":"Retour à Grim Delve"} onClick={onBack}>←</button><h1 id="game-title" ref={titleRef} tabIndex={-1}><img src={import.meta.env.BASE_URL+"art/logos/grim-delve/board.webp"} alt="Grim Delve"/></h1><button type="button" className="gd-nav gd-help" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>setThunderHelp(v=>!v)}>?</button><button type="button" className="gd-nav gd-settings" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}>⚙</button></header>:thunderCommand?<header className="tf-command-header" data-i18n-ignore><button type="button" className="back-link tf-header-back" aria-label={language==="en"?"Mission menu":"Menu de mission"} onClick={()=>setMissionRequest(n=>n+1)}>←</button><h1 id="game-title" ref={titleRef} tabIndex={-1}><WorldLogo slug="thunderfighter" title="Thunderfighter"/></h1><button type="button" className="tf-help-toggle" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>setThunderHelp(v=>!v)}>?</button><button type="button" className="settings-button" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}>⚙</button></header>:<div className="detail-navigation">
+      {skyCommand?<header className="sd-command-header" data-i18n-ignore><button type="button" aria-label={language==="en"?"Back to Skydeck":"Retour à Skydeck"} onClick={onBack}><img className="sd-back-icon" src={import.meta.env.BASE_URL+"art/icons/skydeck/arrow-right.webp"} alt=""/></button><h1 id="game-title" ref={titleRef} tabIndex={-1}><img src={import.meta.env.BASE_URL+"art/logos/skydeck/board.webp"} alt="Skydeck"/></h1><div id="sd-header-options"/><button type="button" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>{playSkydeckSound(thunderHelp?"close":"open");setThunderHelp(v=>!v);}}><img src={import.meta.env.BASE_URL+"art/icons/skydeck/help.webp"} alt=""/></button><button type="button" className="settings-button" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}><img src={import.meta.env.BASE_URL+"art/icons/skydeck/settings.webp"} alt=""/></button></header>:msCommand?<header className="ms-header" data-i18n-ignore><button type="button" aria-label={language==="en"?"Back":"Retour"} onClick={onBack}><img src={import.meta.env.BASE_URL+"art/icons/midnight-syndicate/back.webp"} alt=""/></button><h1 id="game-title" ref={titleRef} tabIndex={-1}><img src={import.meta.env.BASE_URL+"art/logos/midnight-syndicate/board.webp"} alt="Midnight Syndicate"/></h1><button type="button" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>setThunderHelp(v=>!v)}><img src={import.meta.env.BASE_URL+"art/icons/midnight-syndicate/help.webp"} alt=""/></button><button type="button" className="settings-button" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}><img src={import.meta.env.BASE_URL+"art/icons/midnight-syndicate/settings.webp"} alt=""/></button></header>:grimCommand?<header className="gd-command-header" data-i18n-ignore><button type="button" className="gd-nav gd-back" aria-label={language==="en"?"Back to Grim Delve":"Retour à Grim Delve"} onClick={onBack}>←</button><h1 id="game-title" ref={titleRef} tabIndex={-1}><img src={import.meta.env.BASE_URL+"art/logos/grim-delve/board.webp"} alt="Grim Delve"/></h1><button type="button" className="gd-nav gd-help" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>setThunderHelp(v=>!v)}>?</button><button type="button" className="gd-nav gd-settings" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}>⚙</button></header>:thunderCommand?<header className="tf-command-header" data-i18n-ignore><button type="button" className="back-link tf-header-back" aria-label={language==="en"?"Mission menu":"Menu de mission"} onClick={()=>{playThunderSound("activation");setMissionRequest(n=>n+1);}}>←</button><h1 id="game-title" ref={titleRef} tabIndex={-1}><WorldLogo slug="thunderfighter" title="Thunderfighter"/></h1><button type="button" className="tf-help-toggle" aria-label={language==="en"?"Help":"Aide"} aria-expanded={thunderHelp} onClick={()=>{playThunderSound("activation","sounds",.5);setThunderHelp(v=>!v);}}>?</button><button type="button" className="settings-button" aria-label={language==="en"?"Settings":"Paramètres"} onClick={onSettings}>⚙</button></header>:<div className="detail-navigation">
         <button className="back-link" type="button" onClick={onBack}>
           <span aria-hidden="true">←</span> {subPage ? `Retour à ${game.title}` : "Retour au catalogue"}
         </button>
@@ -169,17 +170,17 @@ export default function App() {
   const changePreferences = (next: SharedSettings) => {
     setPreferences(next);
     updateAudioPreferences(next);
-    updateSkydeckAudio(next);
+    updateSkydeckAudio(next);updateThunderAudio(next);
     let store: Storage | null = null;
     try { store = window.localStorage; } catch { /* Storage can be blocked. */ }
     setSettingsSaveFailed(!saveSharedSettings(store, next));
   };
   useEffect(() => {
     updateAudioPreferences(preferences);
-    updateSkydeckAudio(preferences);
-    const onVisibility = () => {setSkydeckHidden(document.hidden);if(document.hidden)suspendAudio();else resumeAudio();};
+    updateSkydeckAudio(preferences);updateThunderAudio(preferences);
+    const onVisibility = () => {setSkydeckHidden(document.hidden);setThunderHidden(document.hidden);if(document.hidden)suspendAudio();else resumeAudio();};
     onVisibility();
-    const unlock=()=>unlockSkydeckAudio();
+    const unlock=()=>{unlockSkydeckAudio();unlockThunderAudio();};
     window.addEventListener("pointerdown",unlock);
     window.addEventListener("keydown",unlock);
     document.addEventListener("visibilitychange", onVisibility);
@@ -187,7 +188,7 @@ export default function App() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointerdown",unlock);
       window.removeEventListener("keydown",unlock);
-      setSkydeckScene("off");
+      setSkydeckScene("off");setThunderScene("off");
       suspendAudio();
     };
   }, []);
@@ -214,8 +215,9 @@ export default function App() {
   const [route, setRoute] = useState<CatalogRoute>(() => parseCatalogRoute(window.location.hash));
   useEffect(()=>{
     const scene=route.page==="game"&&route.gameId==="card-capture"?(route.section==="board"?"gameplay":"menu"):"off";
-    setThemedMusic(scene!=="off");
-    setSkydeckScene(scene);
+    const thunder=route.page==="game"&&route.gameId==="gridcannon"?(route.section==="board"?"gameplay":"menu"):"off";
+    setThemedMusic(scene!=="off"||thunder!=="off");
+    setSkydeckScene(scene);setThunderScene(thunder);
   },[route]);
   const { progress, error } = useCatalogProgress();
   const lastTrigger = useRef<HTMLElement | null>(null);
@@ -225,6 +227,7 @@ export default function App() {
 
   const navigate = (next: CatalogRoute) => {
     if(route.page==="game"&&route.gameId==="card-capture")playSkydeckSound("button");
+    if(route.page==="game"&&route.gameId==="gridcannon")playThunderSound("button");
     const hash = routeHash(next);
     if (window.location.hash === hash || (!hash && !window.location.hash)) {
       setRoute(next);
