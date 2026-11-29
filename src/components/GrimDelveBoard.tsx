@@ -15,11 +15,12 @@ import { grimCardView, grimCardBack } from "../application/grim-delve-art.ts";
 import { grimAttackProgress } from "../application/grim-delve-card-view.ts";
 import {playGrimSound,playGrimAction,setGrimFinished} from "../application/grim-delve-audio.ts";
 import {grimDiscardPreview} from "../application/grim-delve-discard.ts";
+import GrimDelveConfirm from "./GrimDelveConfirm.tsx";
 import GrimDelveDiscard from "./GrimDelveDiscard.tsx";
 import { grimDropAction } from "../application/grim-delve-interaction.ts";
 
 export type GrimHelpStatus = { placements:number; triggers:number; returns:number };
-type Session = Pick<PersistentGameSession<GrimDelveState, GrimDelveAction>, "getState" | "getLegalActions" | "dispatch">;
+type Session = Pick<PersistentGameSession<GrimDelveState, GrimDelveAction>, "getState" | "getLegalActions" | "dispatch" | "abandon">;
 const cards = new Map(makeDeckWithJokers().map(card => [card.id, card]));
 const art = (category:string,name:string) => import.meta.env.BASE_URL+`art/${category}/grim-delve/${name}.webp`;
 const valueOf = (id:string) => { const c=cards.get(id); return c && "rank" in c ? c.rank : 10; };
@@ -44,7 +45,7 @@ const sameAction = (a: GrimDelveAction, b: GrimDelveAction) =>
   a.type === b.type && ("cardId" in a ? a.cardId : undefined) === ("cardId" in b ? b.cardId : undefined) &&
   ("monsterId" in a ? a.monsterId : undefined) === ("monsterId" in b ? b.monsterId : undefined);
 
-export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, onReplayTutorial, language="fr", onHelpStatus }: { tutorial?: boolean; hintsEnabled?: boolean; onReplayTutorial?: () => void; language?:Locale; onHelpStatus?:(status:GrimHelpStatus)=>void }) {
+export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, onReplayTutorial, language="fr", onHelpStatus, onExit }: { tutorial?: boolean; hintsEnabled?: boolean; onReplayTutorial?: () => void; language?:Locale; onHelpStatus?:(status:GrimHelpStatus)=>void; onExit?:()=>void }) {
   const session = useRef<Session | null>(null);
   const [state, setState] = useState<GrimDelveState | null>(null);
   const [legal, setLegal] = useState<readonly GrimDelveAction[]>([]);
@@ -52,6 +53,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
   const [inspected,setInspected]=useState<string|null>(null);
   const [busy, setBusy] = useState(true);
   const lock=useRef(false);
+  const [pendingAbandon,setPendingAbandon]=useState(false);
   const [pendingDiscard,setPendingDiscard]=useState<GrimDelveAction|null>(null);
   const [drag,setDrag]=useState<{id:string;x:number;y:number}|null>(null);
   const [notice, setNotice] = useState("Chargement du plateau…");
@@ -110,6 +112,13 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
     } catch {
       setNotice("Impossible de rejouer : la sauvegarde a peut-être changé. Aucune partie active n'a été abandonnée.");
     } finally { setBusy(false); }
+  }
+  async function abandon(){
+    if(busy||lock.current||!session.current||state?.outcome!=="in-progress")return;
+    lock.current=true;setBusy(true);
+    try{const result=await session.current.abandon();if(result.accepted){setLegal([]);setSelected(null);setGrimFinished(true);if(tutorial){onReplayTutorial?.();}else{session.current=null;setState(null);onExit?.();}}else setNotice(language==="fr"?"Abandon refusé.":"Abandon rejected.");}
+    catch(error){setNotice(storageRecoveryMessage(error,"write"));}
+    finally{lock.current=false;setBusy(false);}
   }
   function request(action:GrimDelveAction){
     if(busy||lock.current||pendingDiscard||!legal.some(candidate=>sameAction(candidate,action)))return;
@@ -242,6 +251,8 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
       </div>:null}
     </>}
     {drag?<div className="gd-drag-ghost" style={{left:drag.x,top:drag.y}} aria-hidden="true"><img src={import.meta.env.BASE_URL+"art/"+grimCardView(drag.id,language).illustration} alt=""/></div>:null}
+    {state?.outcome==="in-progress"?<button type="button" className="gd-abandon-link" disabled={busy} onClick={()=>setPendingAbandon(true)}>{language==="fr"?(tutorial?"Arrêter l’entraînement":"Abandonner la partie"):(tutorial?"End practice":"Abandon game")}</button>:null}
+    {pendingAbandon?<GrimDelveConfirm title={language==="fr"?"Mettre fin à cette expédition ?":"End this expedition?"} confirmLabel={language==="fr"?"Abandonner":"Abandon"} cancelLabel={language==="fr"?"Continuer":"Continue"} danger="critical" onCancel={()=>setPendingAbandon(false)} onConfirm={()=>{setPendingAbandon(false);void abandon();}}><p>{tutorial?(language==="fr"?"Cet exercice sera réinitialisé sans statistiques.":"Practice will reset without statistics."):(language==="fr"?"La partie sera définitivement clôturée et comptée comme un abandon, pas une défaite.":"The game will end permanently and count as an abandonment, not a defeat.")}</p></GrimDelveConfirm>:null}
     {pendingDiscard&&state?<GrimDelveDiscard language={language} ids={grimDiscardPreview(state,pendingDiscard).ids} damage={state.damages.length} onCancel={()=>setPendingDiscard(null)} onConfirm={()=>{const action=pendingDiscard;setPendingDiscard(null);void dispatch(action);}}/>:null}
     {inspection?<GrimDelveInspection view={inspection} language={language} onClose={()=>setInspected(null)}/>:null}
   </section>;
