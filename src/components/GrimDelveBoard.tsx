@@ -45,7 +45,7 @@ const sameAction = (a: GrimDelveAction, b: GrimDelveAction) =>
   a.type === b.type && ("cardId" in a ? a.cardId : undefined) === ("cardId" in b ? b.cardId : undefined) &&
   ("monsterId" in a ? a.monsterId : undefined) === ("monsterId" in b ? b.monsterId : undefined);
 
-export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, onReplayTutorial, language="fr", onHelpStatus, onExit }: { tutorial?: boolean; hintsEnabled?: boolean; onReplayTutorial?: () => void; language?:Locale; onHelpStatus?:(status:GrimHelpStatus)=>void; onExit?:()=>void }) {
+export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, onReplayTutorial, language="fr", onHelpStatus, onExit, missionRequest=0 }: { tutorial?: boolean; hintsEnabled?: boolean; onReplayTutorial?: () => void; language?:Locale; onHelpStatus?:(status:GrimHelpStatus)=>void; onExit?:()=>void;missionRequest?:number }) {
   const session = useRef<Session | null>(null);
   const [state, setState] = useState<GrimDelveState | null>(null);
   const [legal, setLegal] = useState<readonly GrimDelveAction[]>([]);
@@ -53,6 +53,9 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
   const [inspected,setInspected]=useState<string|null>(null);
   const [busy, setBusy] = useState(true);
   const lock=useRef(false);
+  const [missionOpen,setMissionOpen]=useState(false);
+  const missionSeen=useRef(missionRequest);
+  const missionDialog=useRef<HTMLDialogElement>(null);
   const [pendingAbandon,setPendingAbandon]=useState(false);
   const [pendingDiscard,setPendingDiscard]=useState<GrimDelveAction|null>(null);
   const [drag,setDrag]=useState<{id:string;x:number;y:number}|null>(null);
@@ -82,6 +85,9 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
     })();
     return () => { cancelled = true; };
   }, [tutorial]);
+  useEffect(()=>{if(missionSeen.current===missionRequest)return;missionSeen.current=missionRequest;if(state?.outcome==="in-progress"||busy){setMissionOpen(true);}else onExit?.();},[missionRequest,state,busy,onExit]);
+  useEffect(()=>{const d=missionDialog.current;if(!missionOpen||!d)return;const previous=document.activeElement as HTMLElement|null;d.showModal();d.querySelector("button")?.focus();playGrimSound("button");return()=>{if(d.open)d.close();if(previous?.isConnected)previous.focus();};},[missionOpen]);
+  function closeMission(){setMissionOpen(false);playGrimSound("close");}
   async function start() {
     if (busy || session.current) return;
     setBusy(true);
@@ -115,14 +121,14 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
   }
   async function abandon(){
     if(busy||lock.current||!session.current||state?.outcome!=="in-progress")return;
-    if(tutorial){onReplayTutorial?.();return;}
+    if(tutorial){onExit?.();return;}
     lock.current=true;setBusy(true);
     try{const result=await session.current.abandon();if(result.accepted){setLegal([]);setSelected(null);setGrimFinished(true);setState(result.state);onExit?.();}else setNotice(language==="fr"?"Abandon refusé.":"Abandon rejected.");}
     catch(error){setNotice(storageRecoveryMessage(error,"write"));}
     finally{lock.current=false;setBusy(false);}
   }
   function request(action:GrimDelveAction){
-    if(busy||lock.current||pendingDiscard||!legal.some(candidate=>sameAction(candidate,action)))return;
+    if(busy||lock.current||missionOpen||pendingAbandon||pendingDiscard||!legal.some(candidate=>sameAction(candidate,action)))return;
     if(state&&grimDiscardPreview(state,action).confirm){setPendingDiscard(action);return;}
     void dispatch(action);
   }
@@ -201,7 +207,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
     </section> : null}
     {!state ? <button type="button" className="primary-action" disabled={busy} onClick={() => void start()}>Commencer une partie</button> : <>
       <div className="grim-counters" aria-label="Progression">
-        <div className="gd-counter gd-damage"><small>Dégâts</small><div className="gd-hearts" aria-hidden="true">{Array.from({length:7},(_,i)=><img key={i} src={art("hud",i<state.damages.length?"heart-filled":"heart-empty")} alt=""/>)}</div><strong>{state.damages.length} / 7</strong></div>
+        <div className="gd-counter gd-damage" data-danger={state.damages.length>=6?"critical":state.damages.length>=5?"danger":"normal"}><small>Dégâts</small><div className="gd-hearts" aria-hidden="true">{Array.from({length:7},(_,i)=><img key={i} src={art("hud",i<state.damages.length?"heart-filled":"heart-empty")} alt=""/>)}</div><strong>{state.damages.length} / 7</strong></div>
         <div className="gd-counter"><small>Pioche</small><img className="gd-counter-icon" src={art("hud","deck")} alt=""/><strong>{state.drawPile.length}</strong></div>
         <div className="gd-counter"><small>Monstres vaincus</small><img className="gd-counter-icon" src={art("hud","skull")} alt=""/><strong>{state.defeated.length} / 12</strong></div>
         <div className="gd-counter"><small>Main</small><strong>n° {state.handNumber}</strong></div>
@@ -253,8 +259,8 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
       </div>:null}
     </>}
     {drag?<div className="gd-drag-ghost" style={{left:drag.x,top:drag.y}} aria-hidden="true"><img src={import.meta.env.BASE_URL+"art/"+grimCardView(drag.id,language).illustration} alt=""/></div>:null}
-    {state?.outcome==="in-progress"?<button type="button" className="gd-abandon-link" disabled={busy} onClick={()=>setPendingAbandon(true)}>{language==="fr"?(tutorial?"Arrêter l’entraînement":"Abandonner la partie"):(tutorial?"End practice":"Abandon game")}</button>:null}
-    {pendingAbandon?<GrimDelveConfirm title={language==="fr"?"Mettre fin à cette expédition ?":"End this expedition?"} confirmLabel={language==="fr"?"Abandonner":"Abandon"} cancelLabel={language==="fr"?"Continuer":"Continue"} danger="critical" onCancel={()=>setPendingAbandon(false)} onConfirm={()=>{setPendingAbandon(false);void abandon();}}><p>{tutorial?(language==="fr"?"Cet exercice sera réinitialisé sans statistiques.":"Practice will reset without statistics."):(language==="fr"?"La partie sera définitivement clôturée et comptée comme un abandon, pas une défaite.":"The game will end permanently and count as an abandonment, not a defeat.")}</p></GrimDelveConfirm>:null}
+    {missionOpen?<dialog ref={missionDialog} className="gd-confirm-theme gd-mission-menu" data-i18n-ignore aria-label={language==="fr"?"Menu de l’expédition":"Expedition menu"} onCancel={e=>{e.preventDefault();closeMission();}}><div className="gd-confirm-inner" style={{backgroundImage:"url("+import.meta.env.BASE_URL+"assets/manual/grim-delve/leather-texture.png)"}}><h2>{language==="fr"?"Votre expédition":"Your expedition"}</h2>{state?<p>{language==="fr"?"Dégâts":"Damage"} {state.damages.length}/7 · {language==="fr"?"Vaincus":"Defeated"} {state.defeated.length}/12 · {language==="fr"?"Main":"Hand"} {state.handNumber}</p>:null}<div className="gd-mission-actions"><button type="button" onClick={closeMission}>{language==="fr"?"Reprendre":"Resume"}</button><button type="button" disabled={busy} onClick={()=>{closeMission();onExit?.();}}>{tutorial?(language==="fr"?"Quitter l’entraînement (sans sauvegarde)":"Leave practice (not saved)"):(language==="fr"?"Suspendre":"Suspend")}</button><button type="button" disabled={busy||state?.outcome!=="in-progress"} onClick={()=>{closeMission();setPendingAbandon(true);}}>{language==="fr"?"Abandonner":"Abandon"}</button></div></div></dialog>:null}
+    {pendingAbandon?<GrimDelveConfirm title={language==="fr"?"Mettre fin à cette expédition ?":"End this expedition?"} confirmLabel={language==="fr"?"Abandonner":"Abandon"} cancelLabel={language==="fr"?"Continuer":"Continue"} danger="critical" onCancel={()=>{setPendingAbandon(false);setMissionOpen(true);}} onConfirm={()=>{setPendingAbandon(false);void abandon();}}><p>{tutorial?(language==="fr"?"Cet exercice sera quitté sans statistiques.":"Practice will end without statistics."):(language==="fr"?"La partie sera définitivement clôturée et comptée comme un abandon, pas une défaite.":"The game will end permanently and count as an abandonment, not a defeat.")}</p></GrimDelveConfirm>:null}
     {pendingDiscard&&state?<GrimDelveDiscard language={language} ids={grimDiscardPreview(state,pendingDiscard).ids} damage={state.damages.length} onCancel={()=>setPendingDiscard(null)} onConfirm={()=>{const action=pendingDiscard;setPendingDiscard(null);void dispatch(action);}}/>:null}
     {inspection?<GrimDelveInspection view={inspection} language={language} onClose={()=>setInspected(null)}/>:null}
   </section>;
