@@ -1,5 +1,5 @@
 import type {MidnightSyndicateAction} from "../games/loot-the-loop/engine.ts";
-/** Only a forced observation may be automated. Never inspect hidden identities. */
+/** Observation takes priority whenever legal (approved CardForge variant). Never inspect hidden identities. */
 export function shouldAutoObserve(actions:readonly MidnightSyndicateAction[]):boolean {
- return actions.length===1&&actions[0].type==="look-around";
+ return actions.some(action=>action.type==="look-around");
 }

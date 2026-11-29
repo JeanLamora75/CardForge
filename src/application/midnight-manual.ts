@@ -23,12 +23,12 @@ export const midnightManualPages = [
     "chapter": 1,
     "fr": {
       "title": "Le dossier de départ",
-      "body": "Le parcours commence avec 53 cartes mélangées et cachées : 36 lieux, 12 menaces, 4 preuves et une exfiltration. Les pistes, les preuves et les notes sont vides. Observer est votre première action.",
+      "body": "Le parcours commence avec 53 cartes mélangées et cachées : 36 lieux, 12 menaces, 4 preuves et une exfiltration. Les pistes, les preuves et les notes sont vides. La première observation est automatique.",
       "tip": "Aucune identité cachée n’est connue."
     },
     "en": {
       "title": "The starting dossier",
-      "body": "The route starts with 53 shuffled, hidden cards: 36 locations, 12 threats, 4 pieces of evidence and one getaway car. Leads, evidence and notes are empty. Observe is your first action.",
+      "body": "The route starts with 53 shuffled, hidden cards: 36 locations, 12 threats, 4 pieces of evidence and one getaway car. Leads, evidence and notes are empty. The first observation is automatic.",
       "tip": "No hidden identity is known."
     },
     "cards": [
@@ -175,12 +175,12 @@ export const midnightManualPages = [
     "chapter": 5,
     "fr": {
       "title": "Observer",
-      "body": "Si votre position actuelle est cachée, Observer révèle les deux premières cartes sans les déplacer. Si la seconde est déjà visible, elle le reste. Cette action ne collecte rien et consomme votre tour.",
+      "body": "Si votre position actuelle est cachée, Observer révèle les deux premières cartes sans les déplacer. Si la seconde est déjà visible, elle le reste. Dans CardForge, cette action est automatique et prioritaire, même si des notes sont disponibles. Elle ne collecte rien.",
       "tip": "Observer est indisponible si la première est visible."
     },
     "en": {
       "title": "Observe",
-      "body": "If your current position is hidden, Observe reveals the first two cards without moving them. If the second is already revealed, it remains so. This action collects nothing and uses your turn.",
+      "body": "If your current position is hidden, Observe reveals the first two cards without moving them. If the second is already revealed, it remains so. In CardForge, this action is automatic and takes priority even when notes are available. It collects nothing.",
       "tip": "Observe is unavailable if the first is revealed."
     },
     "cards": []
