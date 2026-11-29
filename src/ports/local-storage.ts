@@ -14,6 +14,8 @@ export interface GameResult {
   outcome: 'win' | 'loss' | 'abandoned';
   /** Official result score, present only for a won game when supported by its engine. */
   score?: number;
+  /** Terminal ledger entry, not a played game or ranked result. */
+  excludedFromStatistics?: true;
 }
 
 export interface GameStatistics {

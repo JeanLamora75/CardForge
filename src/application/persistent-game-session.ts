@@ -159,7 +159,9 @@ function createPersistentSession<State, Action, Setup>(
             const resultId = stableResultId(saved.gameId, saved.sessionId);
             const decision = await storage.commitTerminal({
               save: { ...saved, state: candidate },
+              expectedState: structuredClone(before),
               result: { id: resultId, gameId: saved.gameId, sessionId: saved.sessionId, outcome,
+                ...(saved.gameId==='loot-the-loop' && outcome==='loss' && (candidate as {initialDeadEnd?:boolean}).initialDeadEnd===true ? {excludedFromStatistics:true as const} : {}),
                 ...(outcome === 'win' && engine.getVictoryScore
                   ? { score: engine.getVictoryScore(candidate) ?? undefined } : {}),
               },

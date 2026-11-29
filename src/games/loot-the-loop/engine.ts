@@ -24,6 +24,8 @@ export interface MidnightSyndicateState {
   loot: LoopCard[];
   /** Optional terminal presentation metadata; legacy saves omit it. */
   lossCause?: string | null;
+  /** A terminal opening before any strategic decision; not a ranked result. */
+  initialDeadEnd?: true;
 }
 export type MidnightSyndicateAction = Readonly<{ type: 'look-around' } | { type: 'explore'; distance: number } | { type: 'mark-path' } | { type: 'return-to-path'; noteIndex: number }>;
 
@@ -49,7 +51,7 @@ function validateState(value: unknown): ValidationResult {
   if (!isRecord(value)) return {valid:false,errors:['state must be an object']};
   const errors: string[] = [];
   const required = ['rulesVersion','phase','outcome','deck','notes','loot'];
-  const allowed = [...required,'lossCause'];
+  const allowed = [...required,'lossCause','initialDeadEnd'];
   if (required.some(key=>!Object.hasOwn(value,key)) || Object.keys(value).some(key => !allowed.includes(key)))
     errors.push('unexpected state fields');
   if (value.rulesVersion !== MIDNIGHT_SYNDICATE_RULES_VERSION) errors.push('incorrect rules version');
@@ -71,6 +73,7 @@ function validateState(value: unknown): ValidationResult {
   }
   const [deck,notes,loot] = zones;
   if (Object.hasOwn(value,'lossCause') && (value.outcome !== 'loss' || (value.lossCause !== null && (typeof value.lossCause !== 'string' || !deck[0]?.faceUp || deck[0].id !== value.lossCause || !makeStandardDeck().some(c=>c.id===value.lossCause && c.rank>=11))))) errors.push('invalid loss cause');
+  if (Object.hasOwn(value,'initialDeadEnd') && (value.initialDeadEnd !== true || value.outcome !== 'loss' || value.lossCause !== null || notes.length !== 0 || loot.length !== 0 || deck.length !== 53 || !deck.slice(0,2).every(c=>c.faceUp) || deck.slice(2).some(c=>c.faceUp) || deck.slice(0,2).some(c=>isNumeric(c.id)))) errors.push('invalid initial dead end');
   const ids = [...deck,...notes,...loot].map(card => card.id);
   if (ids.length !== canonical.length || new Set(ids).size !== canonical.length ||
       ids.some(id => !validIds.has(id)))
@@ -222,7 +225,8 @@ function transition(
 ): TransitionResult<MidnightSyndicateState> {
   const result = transitionRaw(state,action);
   if (result.accepted && isProvenMidnightSyndicateDeadEnd(result.state)) {
-    return {accepted:true,state:{...result.state,phase:'finished',outcome:'loss',lossCause:null}};
+    const initial=action.type==='look-around' && state.deck.length===53 && state.notes.length===0 && state.loot.length===0 && state.deck.every(c=>!c.faceUp) && result.state.deck.slice(0,2).every(c=>!isNumeric(c.id));
+    return {accepted:true,state:{...result.state,phase:'finished',outcome:'loss',lossCause:null,...(initial?{initialDeadEnd:true as const}:{})}};
   }
   return result;
 }

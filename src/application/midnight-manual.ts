@@ -338,12 +338,12 @@ export const midnightManualPages = [
     "chapter": 7,
     "fr": {
       "title": "Le bilan de l’enquête",
-      "body": "En cas de victoire, le score est le nombre de preuves et de lieux collectés. Il ne s’agit pas de la somme des distances. Les notes ne comptent pas. Le mode Apprendre ne modifie pas les statistiques ordinaires.",
+      "body": "En cas de victoire, le score est le nombre de preuves et de lieux collectés. Il ne s’agit pas de la somme des distances. Les notes ne comptent pas. Le mode Apprendre ne modifie pas les statistiques ordinaires. Une impasse dès la première observation, sans décision stratégique possible, ne compte pas non plus.",
       "tip": "Le score officiel n’est défini qu’en cas de victoire."
     },
     "en": {
       "title": "Investigation results",
-      "body": "On victory, the score is the number of collected evidence and location cards. It is not the sum of distances. Notes do not count. Learn mode does not change ordinary statistics.",
+      "body": "On victory, the score is the number of collected evidence and location cards. It is not the sum of distances. Notes do not count. Learn mode does not change ordinary statistics. A dead end on the first observation, before any strategic decision is possible, is also excluded.",
       "tip": "The official score is defined only on victory."
     },
     "cards": []

@@ -198,7 +198,8 @@ export function createIndexedDbGameStorage(options: {
           !Number.isSafeInteger(save.formatVersion) || save.formatVersion < 1 ||
           result.id !== stableResultId(save.gameId, save.sessionId) ||
           result.gameId !== save.gameId || result.sessionId !== save.sessionId ||
-          !['win', 'loss', 'abandoned'].includes(result.outcome)) {
+          !['win', 'loss', 'abandoned'].includes(result.outcome) ||
+          (result.excludedFromStatistics !== undefined && (result.excludedFromStatistics !== true || save.gameId !== 'loot-the-loop' || result.outcome !== 'loss' || (save.state as {initialDeadEnd?:boolean}).initialDeadEnd !== true))) {
         throw new LocalStorageError('write-failed', 'Invalid terminal event metadata');
       }
       const db = await open();
@@ -228,7 +229,7 @@ export function createIndexedDbGameStorage(options: {
             existingResult.onsuccess = () => {
               if (existingResult.result !== undefined) {
                 const old = existingResult.result as GameResult;
-                if (old.gameId !== result.gameId || old.sessionId !== result.sessionId || old.outcome !== result.outcome) {
+                if (old.gameId !== result.gameId || old.sessionId !== result.sessionId || old.outcome !== result.outcome || old.excludedFromStatistics !== result.excludedFromStatistics) {
                   abort(new Error('Conflicting terminal result'));
                   return;
                 }
@@ -242,6 +243,10 @@ export function createIndexedDbGameStorage(options: {
                     active.rulesVersion !== save.rulesVersion || active.formatVersion !== save.formatVersion ||
                     (expectedState !== undefined && JSON.stringify(active.state)!==JSON.stringify(expectedState))) {
                   abort(new Error('Session changed before terminal result'));
+                  return;
+                }
+                if(result.excludedFromStatistics){
+                  try{sessions.put(save);results.add(result);}catch(cause){abort(cause);}
                   return;
                 }
                 const currentStats = statistics.get(save.gameId);

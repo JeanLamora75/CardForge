@@ -12,7 +12,7 @@ const evidence=(view:View)=>view.loot.filter(c=>c.faceUp&&c.id!=="joker-1"&&rank
 export function midnightActionCues(action:MidnightSyndicateAction,before:View,after:View):MidnightCue[]{
  if(before.outcome!=="in-progress")return [];
  if(after.outcome==="win")return [{key:"extraction",delay:0},{key:"victory",delay:300,channel:"music"}];
- if(after.outcome==="loss"){const top=after.deck[0];return [{key:top?.faceUp&&rank(top.id)>=11?"fatal":"deadEnd",delay:0},{key:"defeat",delay:300,channel:"music"}];}
+ if(after.outcome==="loss"){const top=after.deck[0];return [{key:action.type==="explore"&&top?.faceUp&&rank(top.id)>=11?"fatal":"deadEnd",delay:0},{key:"defeat",delay:300,channel:"music"}];}
  const cues:MidnightCue[]=[{key:action.type==="look-around"?"observe":action.type==="explore"?"explore":action.type==="mark-path"?"mark":"returnNote",delay:0}];
  const old=visibleIds(before);
  if(action.type==="look-around"&&after.deck.some(c=>c.faceUp&&rank(c.id)>=11&&!old.has(c.id)))cues.push({key:"threat",delay:220});
