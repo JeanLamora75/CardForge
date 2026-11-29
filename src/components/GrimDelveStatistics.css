@@ -42,3 +42,22 @@ html[data-motion=off] .gds-torchlight{animation:none!important}
 @media(prefers-reduced-motion:reduce){html:not([data-motion=on]) .gds-torchlight{animation:none!important}}
 @media(orientation:portrait) and (max-height:640px){.gds-header>img{height:35px}.gds-content{gap:3px;grid-template-rows:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.25fr) minmax(0,.75fr)}.gds-tablet-copy{height:78%}.gds-total strong{font-size:clamp(21px,5.3dvh,32px)}.gds-relic dd{font-size:clamp(18px,4.3dvh,29px)}.gds-rate strong{font-size:clamp(23px,5dvh,32px)}.gds-distribution{padding:3px 8px}}
 @media(orientation:landscape){.gds-content{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:6px}.gds-total{width:min(100%,390px)}.gds-performance{grid-column:2;grid-row:1}.gds-distribution{grid-column:2;grid-row:2;align-self:stretch}.gds-tablet-copy h2{font-size:clamp(12px,2.5dvh,19px)}.gds-rate p{font-size:clamp(10px,3dvh,15px)}.gds-sanctuary h1{font-size:clamp(17px,4.2dvh,29px)}}
+
+/* The image occupies an explicit grid track; it must never inherit the old zero-height flex image rule. */
+.gds-relics{min-height:0;align-items:stretch}
+.gds-relic{grid-template-rows:minmax(0,1fr) auto;padding:0 2px 4px}
+.gds-relic dt{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;justify-items:center;justify-content:stretch;min-height:0;width:100%;margin:0}
+.gds-relic-art{display:grid;place-items:center;position:relative;width:100%;height:100%;min-height:32px;min-width:0}
+.gds-relic dt .gds-relic-art img{display:block;position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;flex:none;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 3px #000c)}
+.gds-relic::before{height:34%;background:repeating-linear-gradient(105deg,transparent 0 24px,#b5a08810 25px 26px,transparent 27px 45px),linear-gradient(180deg,#9e825b 0 4%,#69543c 5% 14%,#b69b6b 15% 18%,#45382c 19% 77%,#6d5740 78% 87%,#211811 88%);border:0;box-shadow:inset 0 0 0 1px #ad8b5266;clip-path:polygon(12% 0,88% 0,100% 19%,94% 25%,94% 83%,100% 92%,100% 100%,0 100%,0 92%,6% 83%,6% 25%,0 19%)}
+.gds-relic dt>span,.gds-relic dd{position:relative;text-shadow:0 2px 3px #000,0 0 5px #000}
+.gds-performance{background:radial-gradient(ellipse at 25% 55%,#53633428,transparent 60%),linear-gradient(150deg,#4834289c,#1a120eb8 48%,#34251d9c);border:1px solid #98713f;box-shadow:inset 0 0 0 2px #23181080,0 3px 6px #0006}
+.gds-bar-frame{position:relative;padding:3px 12px;background:linear-gradient(#e4c185,#936332 48%,#c99e56);border:1px solid #78512e;clip-path:polygon(2% 0,98% 0,100% 50%,98% 100%,2% 100%,0 50%);margin:4px 0}
+.gds-bar-frame::before,.gds-bar-frame::after{content:"";position:absolute;top:50%;width:7px;height:7px;transform:translateY(-50%) rotate(45deg);background:#f5dda0;border:1px solid #805b30}
+.gds-bar-frame::before{left:4px}.gds-bar-frame::after{right:4px}
+.gds-bar-frame .gds-bar{margin:0;height:clamp(8px,1.3dvh,13px);clip-path:none;border:1px solid #674626;outline:0;display:flex}
+.gds-bar-frame .gds-bar span{flex-shrink:0}
+.gds-sanctuary{grid-template-rows:auto auto minmax(0,1fr) auto}
+.gds-content{height:100%;box-sizing:border-box;align-self:stretch;grid-template-rows:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1.35fr) minmax(0,.72fr);padding-bottom:clamp(8px,3dvh,28px)}
+@media(orientation:portrait) and (max-height:640px){.gds-content{grid-template-rows:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.25fr) minmax(0,.85fr);padding-bottom:5px}.gds-relic-art{min-height:32px}.gds-bar-frame{margin:2px 0;padding:2px 10px}}
+@media(orientation:landscape){.gds-content{grid-template-rows:minmax(0,1fr) minmax(0,1.2fr);padding-bottom:4px}.gds-relic-art{min-height:32px}}
