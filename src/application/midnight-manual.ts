@@ -23,12 +23,12 @@ export const midnightManualPages = [
     "chapter": 1,
     "fr": {
       "title": "Le dossier de départ",
-      "body": "Le parcours commence avec 53 cartes mélangées et cachées : 36 lieux, 12 menaces, 4 preuves et une exfiltration. Le butin et les notes sont vides. Observer est votre première action.",
+      "body": "Le parcours commence avec 53 cartes mélangées et cachées : 36 lieux, 12 menaces, 4 preuves et une exfiltration. Les pistes, les preuves et les notes sont vides. Observer est votre première action.",
       "tip": "Aucune identité cachée n’est connue."
     },
     "en": {
       "title": "The starting dossier",
-      "body": "The route starts with 53 shuffled, hidden cards: 36 locations, 12 threats, 4 pieces of evidence and one getaway car. Loot and notes are empty. Observe is your first action.",
+      "body": "The route starts with 53 shuffled, hidden cards: 36 locations, 12 threats, 4 pieces of evidence and one getaway car. Leads, evidence and notes are empty. Observe is your first action.",
       "tip": "No hidden identity is known."
     },
     "cards": [
@@ -113,12 +113,12 @@ export const midnightManualPages = [
     "chapter": 3,
     "fr": {
       "title": "Compléter le dossier",
-      "body": "Le Télégramme codé et le Ticket de consigne complètent les quatre preuves. Leur ordre de collecte est libre. Toutes comptent dans le butin ; quatre preuves sont indispensables à la victoire.",
+      "body": "Le Télégramme codé et le Ticket de consigne complètent les quatre preuves. Leur ordre de collecte est libre. Toutes comptent dans le score final ; quatre preuves sont indispensables à la victoire.",
       "tip": "Vérifiez le compteur Preuves 4/4."
     },
     "en": {
       "title": "Completing the dossier",
-      "body": "The Coded telegram and Luggage ticket complete the four pieces of evidence. Collect them in any order. All count toward loot; all four are required to win.",
+      "body": "The Coded telegram and Luggage ticket complete the four pieces of evidence. Collect them in any order. All count toward the final score; all four are required to win.",
       "tip": "Check the Evidence counter for 4/4."
     },
     "cards": [
@@ -223,12 +223,12 @@ export const midnightManualPages = [
     "chapter": 5,
     "fr": {
       "title": "Résoudre une arrivée",
-      "body": "Une destination cachée reste cachée. Un lieu ou une preuve visible rejoint le butin et quitte le parcours. Une menace visible entraîne la défaite. L’exfiltration visible ne permet de gagner qu’avec quatre preuves déjà collectées.",
+      "body": "Une destination cachée reste cachée. Un lieu ou une preuve visible quitte le parcours et rejoint les pistes ou les preuves. Une menace visible entraîne la défaite. L’exfiltration visible ne permet de gagner qu’avec quatre preuves déjà collectées.",
       "tip": "Aucune action supplémentaire gratuite."
     },
     "en": {
       "title": "Resolving a landing",
-      "body": "A hidden destination remains hidden. A revealed location or evidence joins loot and leaves the route. A revealed threat causes defeat. The revealed getaway car only wins with all four pieces of evidence already collected.",
+      "body": "A hidden destination remains hidden. A revealed location or evidence leaves the route and joins leads or evidence. A revealed threat causes defeat. The revealed getaway car only wins with all four pieces of evidence already collected.",
       "tip": "No free extra action."
     },
     "cards": [
@@ -244,12 +244,12 @@ export const midnightManualPages = [
     "chapter": 5,
     "fr": {
       "title": "Inspecter sans agir",
-      "body": "Ouvrez Parcours pour consulter les positions et les cartes visibles ; ouvrez Butin pour revoir vos acquisitions. Touchez une carte visible pour ses détails. L’inspection ne consomme aucun tour et ne révèle rien de caché.",
+      "body": "Ouvrez Parcours pour consulter les positions et les cartes visibles ; ouvrez Pistes pour les lieux visités et Preuves pour les pièces à conviction. Touchez une carte visible pour ses détails. L’inspection ne consomme aucun tour et ne révèle rien de caché.",
       "tip": "Comptez les positions avant de choisir."
     },
     "en": {
       "title": "Inspect without acting",
-      "body": "Open Route to inspect positions and revealed cards; open Loot to review collected cards. Tap a revealed card for details. Inspection uses no turn and reveals nothing hidden.",
+      "body": "Open Route to inspect positions and revealed cards; open Leads for visited locations and Evidence for collected evidence. Tap a revealed card for details. Inspection uses no turn and reveals nothing hidden.",
       "tip": "Count positions before choosing."
     },
     "cards": []
@@ -259,12 +259,12 @@ export const midnightManualPages = [
     "chapter": 6,
     "fr": {
       "title": "Marquer un chemin",
-      "body": "Glissez le lieu visible de votre position actuelle vers un emplacement libre des Notes d’enquête. Il quitte le parcours, reste visible et ne rejoint pas le butin. Une preuve, une menace ou l’exfiltration ne peut pas être marquée.",
+      "body": "Glissez le lieu visible de votre position actuelle vers un emplacement libre des Notes d’enquête. Il quitte le parcours, reste visible et ne rejoint pas les pistes. Une preuve, une menace ou l’exfiltration ne peut pas être marquée.",
       "tip": "Au clavier, Maj+Entrée sur la carte admissible."
     },
     "en": {
       "title": "Mark a path",
-      "body": "Drag the revealed location at your current position to an empty Investigation notes slot. It leaves the route, remains revealed and does not join loot. Evidence, threats and the getaway car cannot be marked.",
+      "body": "Drag the revealed location at your current position to an empty Investigation notes slot. It leaves the route, remains revealed and does not join leads. Evidence, threats and the getaway car cannot be marked.",
       "tip": "Keyboard: Shift+Enter on the eligible card."
     },
     "cards": []
@@ -338,12 +338,12 @@ export const midnightManualPages = [
     "chapter": 7,
     "fr": {
       "title": "Le bilan de l’enquête",
-      "body": "En cas de victoire, le score est le nombre de cartes du butin, preuves et lieux compris. Il ne s’agit pas de la somme des distances. Les notes ne comptent pas. Le mode Apprendre ne modifie pas les statistiques ordinaires.",
+      "body": "En cas de victoire, le score est le nombre de preuves et de lieux collectés. Il ne s’agit pas de la somme des distances. Les notes ne comptent pas. Le mode Apprendre ne modifie pas les statistiques ordinaires.",
       "tip": "Le score officiel n’est défini qu’en cas de victoire."
     },
     "en": {
       "title": "Investigation results",
-      "body": "On victory, the score is the number of cards in loot, including evidence and locations. It is not the sum of distances. Notes do not count. Learn mode does not change ordinary statistics.",
+      "body": "On victory, the score is the number of collected evidence and location cards. It is not the sum of distances. Notes do not count. Learn mode does not change ordinary statistics.",
       "tip": "The official score is defined only on victory."
     },
     "cards": []
@@ -369,12 +369,12 @@ export const midnightManualPages = [
     "fr": {
       "title": "Le détour par les notes",
       "body": "Exemple : votre position est une menace visible, la piste suivante vaut 2 et la destination +2 est une autre menace visible. Restituer une note de valeur 4 en première position peut ouvrir une route différente. Vérifiez sa destination avant de partir.",
-      "tip": "Une note est un outil de détour, pas un butin."
+      "tip": "Une note est un outil de détour, pas une piste recueillie."
     },
     "en": {
       "title": "A detour through notes",
       "body": "Example: your current position is a revealed threat, the next lead shows 2 and the +2 destination is another revealed threat. Returning a note valued 4 to first position can open a different route. Check its destination before moving.",
-      "tip": "A note is a detour tool, not loot."
+      "tip": "A note is a detour tool, not a collected lead."
     },
     "cards": []
   },

@@ -21,14 +21,14 @@ function Visual({index,language}:{index:number;language:Locale}){
  case 3:return <div className="msm-loop" aria-label={t("Avancer de deux positions","Advance two positions")}><div>A · B · C · D · E</div><b>↓ +2</b><div>C · D · E · A · B</div></div>;
  case 9:return diagram(["back","back"],["hearts-4","clubs-6"],t("Observer","Observe"));
  case 11:return <div className="msm-loop"><div>0 · 1 · <b>2</b> · 3 · 4 · 5</div><b>↓ +2</b><div><b>2</b> · 3 · 4 · 5 · 0 · 1</div></div>;
- case 12:return <div className="msm-example">{row(pages[index].cards)}<div className="msm-outcomes">{t("Cachée : rien · Lieu / preuve : butin · Menace : défaite · Exfiltration : 4 preuves","Hidden: nothing · Location / evidence: loot · Threat: defeat · Extraction: 4 evidence")}</div></div>;
- case 13:return <div className="msm-icons">{["route","loot","inspect"].map((v,i)=><figure key={v}><img src={art("icons",v)} alt=""/><figcaption>{[t("Parcours","Route"),t("Butin","Loot"),t("Inspecter","Inspect")][i]}</figcaption></figure>)}</div>;
+ case 12:return <div className="msm-example">{row(pages[index].cards)}<div className="msm-outcomes">{t("Cachée : rien · Lieu / preuve : dossier · Menace : défaite · Exfiltration : 4 preuves","Hidden: nothing · Location / evidence: dossier · Threat: defeat · Extraction: 4 evidence")}</div></div>;
+ case 13:return <div className="msm-icons">{["route","loot","inspect"].map((v,i)=><figure key={v}><img src={art("icons",v)} alt=""/><figcaption>{[t("Parcours","Route"),t("Pistes","Leads"),t("Inspecter","Inspect")][i]}</figcaption></figure>)}</div>;
  case 14:case 15:return <div className="msm-transfer">{index===14?row(["hearts-4"]):<div className="msm-slot">{t("Note","Note")} 4</div>}<b aria-hidden="true">→</b>{index===14?<div className="msm-slot">{t("Note libre","Empty note")}</div>:row(["hearts-4"])}</div>;
  case 16:return <div className="msm-example">{row(["hearts-4","clubs-6","diamonds-5"])}<strong>{t("Notes","Notes")} 3/3</strong></div>;
  case 17:return <div className="msm-example">{row(["joker-1"])}<strong>{t("Preuves","Evidence")} 4/4</strong></div>;
  case 18:return <div className="msm-scenes"><img className="msm-scene" src={art("boards","ms-m01-le-parrain-portrait")} alt={t("Menace","Threat")}/><img className="msm-scene" src={art("boards","dead-end-portrait")} alt={t("Impasse","Dead end")}/></div>;
  case 19:return <div className="msm-loop"><strong>4 + 3 = 7</strong><span>{t("Preuves + lieux = score","Evidence + locations = score")}</span></div>;
- case 20:return <div className="msm-example">{row(["hearts-2","hearts-4","hearts-11","back","clubs-6"])}<strong>{t("+2 : défaite · +4 : butin","+2: defeat · +4: loot")}</strong></div>;
+ case 20:return <div className="msm-example">{row(["hearts-2","hearts-4","hearts-11","back","clubs-6"])}<strong>{t("+2 : défaite · +4 : piste","+2: defeat · +4: lead")}</strong></div>;
  case 21:return <div className="msm-example">{row(["hearts-11","clubs-2","spades-13","back"])}<strong>{t("Restituer la note 4","Return note 4")} ↓</strong>{row(["diamonds-4","hearts-11","clubs-2","spades-13","back"])}</div>;
  case 23:return <div className="msm-loop"><b>✓ {t("Inspecter","Inspect")} · ✓ {t("Comparer","Compare")}</b><b>✓ {t("Preuves","Evidence")} 4/4</b></div>;
  default:return row(pages[index].cards);

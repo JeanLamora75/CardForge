@@ -54,10 +54,10 @@ function validateState(value: unknown): ValidationResult {
     errors.push('unexpected state fields');
   if (value.rulesVersion !== MIDNIGHT_SYNDICATE_RULES_VERSION) errors.push('incorrect rules version');
   if (value.phase !== 'exploring' && value.phase !== 'finished') errors.push('invalid phase');
-  if (value.outcome !== 'in-progress' && value.outcome !== 'win' && value.outcome !== 'loss')
+  if (value.outcome !== 'in-progress' && value.outcome !== 'win' && value.outcome !== 'loss' && value.outcome !== 'abandoned')
     errors.push('invalid outcome');
   if (value.outcome === 'in-progress' && value.phase !== 'exploring' ||
-      (value.outcome === 'win' || value.outcome === 'loss') && value.phase !== 'finished')
+      (value.outcome === 'win' || value.outcome === 'loss' || value.outcome === 'abandoned') && value.phase !== 'finished')
     errors.push('phase and outcome mismatch');
   const zones: LoopCard[][] = [];
   for (const key of ['deck','notes','loot'] as const) {

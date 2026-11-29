@@ -78,10 +78,10 @@ export function makeMidnightSyndicateSummary(state: {
     title: state.outcome === "win" ? "Victoire · La sortie est atteinte" : "Défaite · Fin de mission",
     explanation: state.outcome === "win" ? "Les quatre As ont été récupérés et le Joker atteint." :
       "La partie est terminée : piège ou impasse confirmée.",
-    details: [`As récupérés : ${collected.size} / 4`, `Cartes au butin : ${state.loot.length}`,
+    details: [`As récupérés : ${collected.size} / 4`, `Pistes : ${state.loot.length-collected.size}`,
       `Cartes dans le parcours : ${state.deck.length}`],
     score: state.outcome === "win" ? state.loot.length : null,
-    scoreLabel: state.outcome === "win" ? "Score officiel · nombre de cartes au butin" : null,
+    scoreLabel: state.outcome === "win" ? "Score officiel · preuves et lieux collectés" : null,
   };
 }
 

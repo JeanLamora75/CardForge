@@ -506,20 +506,21 @@ async function journey(locale,mobile){
            await page.setViewportSize(viewport);
            assert.ok(await page.evaluate(()=>{
              const route=document.querySelector('.ms-route');
-             const controls=[...document.querySelectorAll('.ms-actions button,.ms-footer button,.ms-header button')];
+             const controls=[...document.querySelectorAll('.ms-actions button,.ms-counter-link,.ms-header button')];
              return document.documentElement.scrollHeight<=innerHeight+2&&document.documentElement.scrollWidth<=innerWidth+2&&route.scrollHeight>route.clientHeight&&controls.every(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&r.height>=44;});
            }), 'Midnight Syndicate: viewport fits and only route scrolls '+JSON.stringify(viewport));
            await page.locator('.ms-top img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));});
            assert.equal(await page.locator('.ms-hidden .ms-card-art').count(),0);
            assert.equal(await page.locator('.ms-notes .ms-card').count(),3);
-           const geometry=await page.evaluate(()=>{
-             const box=s=>document.querySelector(s).getBoundingClientRect();
-             const footer=document.querySelector('.ms-footer'),f=box('.ms-footer'),live=box('.ms-live-layout'),route=box('.ms-route'),board=box('.ms-board'),style=getComputedStyle(footer);
-             return {footerHeight:f.height,paddingTop:parseFloat(style.paddingTop),paddingBottom:parseFloat(style.paddingBottom),gap:f.top-live.bottom,routeGap:live.bottom-route.bottom,boardGap:board.bottom-f.bottom,buttonWidths:[...footer.querySelectorAll('button')].map(b=>({button:b.getBoundingClientRect().width,skin:b.querySelector('.ms-button-skin').getBoundingClientRect().width,fit:getComputedStyle(b.querySelector('.ms-button-skin')).objectFit}))};
-           });
-           assert.ok(geometry.footerHeight<=60&&geometry.paddingTop===0&&geometry.paddingBottom===0,JSON.stringify(geometry));
-           assert.ok(Math.abs(geometry.gap)<=8&&Math.abs(geometry.routeGap)<=2&&geometry.boardGap<=12,JSON.stringify(geometry));
-           assert.ok(geometry.buttonWidths.every(b=>b.skin>=b.button-2&&b.fit==='fill'),JSON.stringify(geometry));
+           assert.equal(await page.locator('.ms-footer').count(),0);
+           assert.equal(await page.locator('.ms-counter-link').count(),3);
+           for(const target of ['route','loot','evidence']){
+             await page.locator('.ms-counter-link[data-inspection="'+target+'"]').click();
+             const dossier=page.locator('.ms-dossier[open]');await dossier.waitFor();
+             const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots/midnight-navigation",{recursive:true});await page.screenshot({path:"ux-screenshots/midnight-navigation/"+locale+"-"+viewport.width+"-"+target+".png"});
+             assert.equal(await dossier.locator('.ms-hidden .ms-card-art').count(),0);
+             await dossier.locator('.ms-dossier-close').click();await dossier.waitFor({state:"hidden"});
+           }
            assert.ok(await page.locator('.ms-notes .ms-card').evaluateAll(cards=>cards.every(c=>{const r=c.getBoundingClientRect();return r.width>=20&&r.height>=35&&r.bottom<=innerHeight;})), 'All three notes must retain visible dimensions');
            assert.ok(await page.evaluate(()=>{const nodes=['.ms-top','.ms-notes','.ms-actions','.ms-footer'].map(s=>document.querySelector(s)).filter(Boolean).map(n=>n.getBoundingClientRect());return nodes.every((a,i)=>nodes.slice(i+1).every(b=>a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1));}), 'Board regions must not overlap');
            await page.locator('.ms-header img,.ms-counter img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));});
