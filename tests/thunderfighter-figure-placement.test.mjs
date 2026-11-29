@@ -136,7 +136,7 @@ test('figure status is persisted without freeing occupied slots; bad status meta
   const state = fixture({ occupied: { 0: 'clubs-11', 11: 'spades-12' }, defeated: ['clubs-11'] });
   const restored = JSON.parse(JSON.stringify(state));
   assert.equal(getFigureSlotStatus(restored, 0), 'defeated');
-  assert.equal(getFigureSlotStatus(restored, 9), 'alive');
+  assert.equal(getFigureSlotStatus(restored, 11), 'alive');
   assert.equal(getFigureSlotStatus(restored, 1), 'empty');
   assert.deepEqual(getFigurePlacementOptions(restored), getFigurePlacementOptions(state));
   assert.equal(engine.validateState({ ...state, defeatedFigures: ['hearts-13'] }).valid, false);
