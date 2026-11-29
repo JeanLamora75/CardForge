@@ -49,6 +49,8 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
   const helpDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const node=helpDialog.current;if(!immersiveBoard||!node)return;if(thunderHelp&&!node.open)node.showModal();else if(!thunderHelp&&node.open)node.close();},[thunderHelp,gameId,mode,immersiveBoard]);
   useEffect(()=>{if(gameId==="loot-the-loop"&&showRules){setMidnightReading(true);return()=>setMidnightReading(false);}},[gameId,showRules]);
+  const grimRequestSeen=useRef(missionRequest);
+  useEffect(()=>{if(grimRequestSeen.current===missionRequest)return;grimRequestSeen.current=missionRequest;if(gameId==="clear-the-dungeon"&&mode===null)onMissionExit?.();},[missionRequest,gameId,mode,onMissionExit]);
   function closeHelp(){
     if(gameId==="clear-the-dungeon")playGrimSound("close");
     if(gameId==="loot-the-loop")playMidnightSound("button");
@@ -90,10 +92,10 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
       {mode === "learn" && !immersiveBoard ? <p className="learning-safety" role="status">Entraînement isolé : ni sauvegardes ordinaires, ni résultats, ni statistiques ne seront créés ou modifiés. Vous pouvez quitter à tout moment.</p> : null}
       <Suspense fallback={<RouteLoading language={language}/>}>
       {mode === "learn" ? <div key={tutorialRun} className={gameId==="gridcannon"?"tf-training-wrap":gameId==="loot-the-loop"?"ms-training-wrap":undefined}>
-        {gameId === "clear-the-dungeon" ? <GrimDelveBoard tutorial language={language} onHelpStatus={setGrimHelpStatus} hintsEnabled={hintsEnabled} onReplayTutorial={() => setTutorialRun(v => v + 1)} /> :
+        {gameId === "clear-the-dungeon" ? <GrimDelveBoard tutorial missionRequest={missionRequest} onExit={onMissionExit} language={language} onHelpStatus={setGrimHelpStatus} hintsEnabled={hintsEnabled} onReplayTutorial={() => setTutorialRun(v => v + 1)} /> :
           gameId === "card-capture" ? <SkydeckBoard tutorial language={language} hintsEnabled={hintsEnabled} paused={thunderHelp} onManualPage={setSkyPage} /> : gameId === "loot-the-loop" ? <MidnightSyndicateBoard language={language} tutorial hintsEnabled={hintsEnabled} onReplayTutorial={() => setTutorialRun(v => v + 1)} /> : <ThunderfighterBoard missionRequest={missionRequest} onMissionExit={onMissionExit} tutorial language={language} hintsEnabled={hintsEnabled} onReplayTutorial={() => setTutorialRun(v => v + 1)} onExitTutorial={()=>choose("play")} />}
       </div> : gameId === "clear-the-dungeon" ?
-        <GrimDelveBoard onExit={onMissionExit} language={language} onHelpStatus={setGrimHelpStatus} hintsEnabled={hintsEnabled} /> : gameId === "loot-the-loop" ?
+        <GrimDelveBoard missionRequest={missionRequest} onExit={onMissionExit} language={language} onHelpStatus={setGrimHelpStatus} hintsEnabled={hintsEnabled} /> : gameId === "loot-the-loop" ?
         <MidnightSyndicateBoard language={language} hintsEnabled={hintsEnabled} /> : gameId === "card-capture" ? <SkydeckBoard language={language} hintsEnabled={hintsEnabled} paused={thunderHelp} onManualPage={setSkyPage} /> : <ThunderfighterBoard missionRequest={missionRequest} onMissionExit={onMissionExit} language={language} hintsEnabled={false} />}
       </Suspense>
     </>}
