@@ -43,7 +43,7 @@ Les ZIP sont extractibles à la racine mais ne contiennent aucun fichier documen
 ## Extension obligatoire CF-QUAL-14 à 32 — 29 novembre 2026
 Validée explicitement par le porteur. Applicable à tous les jeux et écrans, y compris les composants communs.
 
-| ID | Exigence bloquante |
+| ID | Exigence de qualité |
 |---|---|
 | CF-QUAL-14 | Maquette de référence dimensionnée avant développement. |
 | CF-QUAL-15 | Définir les zones utiles des illustrations. |
@@ -58,18 +58,18 @@ Validée explicitement par le porteur. Applicable à tous les jeux et écrans, y
 | CF-QUAL-24 | Revue graphique obligatoire selon le rôle Sally. |
 | CF-QUAL-25 | Exécuter effectivement les tests selon le rôle Murat. |
 | CF-QUAL-26 | Interdiction de valider des tests non exécutés. |
-| CF-QUAL-27 | Corriger les régressions avant publication. |
+| CF-QUAL-27 | Corriger les régressions identifiées ; signaler celles restant ouvertes. |
 | CF-QUAL-28 | Valider graphiquement Jouer et Apprendre. |
 | CF-QUAL-29 | Contrôler animations, pertinence et préférences. |
-| CF-QUAL-30 | Branche dédiée de validation avant main. |
+| CF-QUAL-30 | Branche dédiée facultative ; publication directe sur main autorisée. |
 | CF-QUAL-31 | Rapport de recette avec preuves à chaque livraison graphique. |
 | CF-QUAL-32 | Application à tous les jeux CardForge. |
 
-### Circuit de livraison obligatoire
+### Circuit de qualité et de publication
 1. Sally : maquette cotée, zones utiles et critères mesurables ; validation fonctionnelle du porteur avant implémentation si nouveau choix.
-2. Amelia : faisabilité, inventaire des assets, branche dédiée ; aucun changement UI non validé sur main.
+2. Amelia : faisabilité, inventaire des assets, branche dédiée facultative ; publication directe sur main autorisée.
 3. Murat : compilation, tests métier et E2E réellement exécutés sur le SHA candidat, huit résolutions 320×568, 360×640, 390×844, 412×915, 768×1024, 844×390, 1024×768, 1920×1080, FR/EN, états vide/nominal/extrême, mouvement on/off, parcours Jouer/Apprendre et hors ligne pertinents. Captures PNG et résultats exportés. Vérifier rectangles utiles, collisions, débordements, contenu visible, décodage, focus, absence de scroll. Une capture seule ne prouve pas la réussite des tests.
 4. Sally : examiner effectivement les captures et comparer aux cotes ; aucun verdict sur des captures non accessibles. Amelia corrige sur la branche et fait rejouer les contrôles sur le nouveau SHA.
-5. Rapport de recette sous _bmad-output/test-artifacts/ : SHA, commandes, résultats, matrice, liens aux captures, écarts et verdicts. Publication main uniquement si preuves disponibles, aucun échec ni contrôle obligatoire manquant. Une modification ultérieure invalide les preuves concernées. La recette du porteur porte sur l'expérience, pas sur les défauts élémentaires.
+5. Rapport de recette sous _bmad-output/test-artifacts/ : SHA, commandes, résultats, matrice, liens aux captures, écarts et verdicts. Publication sur main autorisée même si des preuves ou contrôles manquent ; préciser les résultats connus et les limites. Une modification ultérieure invalide les preuves concernées. La recette du porteur porte sur l'expérience, pas sur les défauts élémentaires.
 
-Statuts : conception ; candidat ; bloqué (preuve inaccessible/échec) ; validé ; publié. Les agents sont des rôles, pas des processus indépendants ; indiquer qui a réellement effectué les contrôles. Aucun uv. Ce circuit remplace la publication directe non vérifiée ; les documents de conception et de qualité peuvent être publiés sur main sans changement de code. La mise en œuvre CI et la protection de branche devront être vérifiées avant la prochaine livraison graphique ; ce texte ne prétend pas les activer.
+Statuts : conception ; candidat ; recette incomplète (preuve inaccessible/échec) ; validé ; publié. Les agents sont des rôles, pas des processus indépendants ; indiquer qui a réellement effectué les contrôles. Aucun uv. Décision du porteur du 29 novembre 2026 : aucun blocage documentaire de publication sur main lié à la recette. Les contrôles restent exigés autant que possible, sans prétendre à une validation non effectuée. Aucune protection de branche supplémentaire requise par ce référentiel.
