@@ -39,4 +39,4 @@
 
 - Je n’ai pas exécuté l’intégration applicative ni la CI.
 - Je n’ai pas testé le rendu final dans la page réelle du manuel.
-- Les boutons et cadres SVG sont fournis sans texte dynamique embarqué ; Amelia pourra aussi les reconstruire en CSS/SVG si elle préfère.
+- Les quatre SVG de navigation contiennent des libellés français statiques. Le manuel V2 utilise des boutons HTML traduits FR/EN et des encadrements CSS ; ne pas afficher ces libellés SVG en anglais. Les autres éléments décoratifs restent disponibles.
