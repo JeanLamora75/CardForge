@@ -14,6 +14,7 @@ import GrimDelveInspection from "./GrimDelveInspection.tsx";
 import { grimCardView, grimCardBack } from "../application/grim-delve-art.ts";
 import { grimAttackProgress } from "../application/grim-delve-card-view.ts";
 import {playGrimSound,playGrimAction,setGrimFinished} from "../application/grim-delve-audio.ts";
+import {grimDiscardPreview} from "../application/grim-delve-discard.ts";
 import GrimDelveDiscard from "./GrimDelveDiscard.tsx";
 import { grimDropAction } from "../application/grim-delve-interaction.ts";
 
@@ -111,8 +112,8 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
     } finally { setBusy(false); }
   }
   function request(action:GrimDelveAction){
-    if(busy||lock.current||!legal.some(candidate=>sameAction(candidate,action)))return;
-    if(action.type==="discard"||action.type==="discard-remaining"){setPendingDiscard(action);return;}
+    if(busy||lock.current||pendingDiscard||!legal.some(candidate=>sameAction(candidate,action)))return;
+    if(state&&grimDiscardPreview(state,action).confirm){setPendingDiscard(action);return;}
     void dispatch(action);
   }
   async function dispatch(action: GrimDelveAction) {
@@ -241,7 +242,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
       </div>:null}
     </>}
     {drag?<div className="gd-drag-ghost" style={{left:drag.x,top:drag.y}} aria-hidden="true"><img src={import.meta.env.BASE_URL+"art/"+grimCardView(drag.id,language).illustration} alt=""/></div>:null}
-    {pendingDiscard&&state?<GrimDelveDiscard language={language} count={Math.min(pendingDiscard.type==="discard"?1:state.hand.length,7-state.damages.length)} damage={state.damages.length} onCancel={()=>setPendingDiscard(null)} onConfirm={()=>{const action=pendingDiscard;setPendingDiscard(null);void dispatch(action);}}/>:null}
+    {pendingDiscard&&state?<GrimDelveDiscard language={language} ids={grimDiscardPreview(state,pendingDiscard).ids} damage={state.damages.length} onCancel={()=>setPendingDiscard(null)} onConfirm={()=>{const action=pendingDiscard;setPendingDiscard(null);void dispatch(action);}}/>:null}
     {inspection?<GrimDelveInspection view={inspection} language={language} onClose={()=>setInspected(null)}/>:null}
   </section>;
 }
