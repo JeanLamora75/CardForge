@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {midnightAudioFiles,midnightActionCues} from "../src/application/midnight-audio.ts";
+const card=(id,position=0)=>({faceUp:true,id,position});
+const view=(deck=[],loot=[],outcome="in-progress")=>({phase:outcome==="in-progress"?"exploring":"finished",outcome,deck,loot,notes:[],actions:[]});
+const keys=(a,b,c)=>midnightActionCues(a,b,c).map(x=>x.key);
+test("20 distinct resources",()=>assert.equal(new Set(Object.values(midnightAudioFiles)).size,20));
+test("public observation and hidden card parity",()=>{const a={type:"look-around"},b=view([{faceUp:false,position:0}]);assert.deepEqual(keys(a,b,view([card("clubs-11")])),["observe","threat"]);assert.deepEqual(keys(a,b,view([card("clubs-4")])),["observe"]);assert.deepEqual(keys(a,b,b),["observe"]);});
+test("loot and fourth evidence",()=>{const a={type:"explore",distance:2};assert.deepEqual(keys(a,view(),view([],[card("clubs-2")])),["explore","location"]);assert.deepEqual(keys(a,view(),view([],[card("clubs-1")])),["explore","evidence"]);const loot=["clubs","hearts","spades"].map(s=>card(s+"-1"));assert.deepEqual(keys(a,view([],loot),view([],[...loot,card("diamonds-1")])),["explore","fourth"]);});
+test("terminal cues take precedence and do not repeat",()=>{const a={type:"explore",distance:2};assert.deepEqual(keys(a,view(),view([card("joker-1")],[],"win")),["extraction","victory"]);assert.deepEqual(keys(a,view(),view([card("clubs-11")],[],"loss")),["fatal","defeat"]);assert.deepEqual(keys(a,view(),view([{faceUp:false,position:0}],[],"loss")),["deadEnd","defeat"]);assert.deepEqual(keys(a,view([],[],"loss"),view([],[],"loss")),[]);});
+test("note actions",()=>{assert.deepEqual(keys({type:"mark-path"},view(),view()),["mark"]);assert.deepEqual(keys({type:"return-to-path",noteIndex:0},view(),view()),["returnNote"]);});

@@ -123,3 +123,7 @@
 @media(orientation:landscape){.ms-command-page .ms-live-layout{grid-template-columns:minmax(72px,16%) minmax(0,1fr) minmax(0,26%)}.ms-command-page .ms-notes{height:clamp(45px,18dvh,120px)}}
 @media(orientation:landscape) and (max-height:430px){.ms-decision{gap:2px;padding:3px}.ms-decision-medallion{width:28px;font-size:1rem}.ms-decision-copy{font-size:.72rem}.ms-decision-effect{font-size:.68rem}}
 @media(orientation:portrait) and (max-height:720px){.ms-command-page .ms-notes{height:clamp(48px,12dvh,88px)}}
+
+.ms-top[data-moved=true] .ms-decision{animation:ms-arrival 220ms ease-out both}
+:root[data-motion=off] .ms-top[data-moved=true] .ms-decision,:root[data-motion=off] .ms-top[data-moved=true] .ms-card{animation:none}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=on]) .ms-top[data-moved=true] .ms-decision{animation:none}}

@@ -96,3 +96,7 @@ assert.equal(grimAudioManifest.files.length,20);
 assert.equal(grimStatsManifest.length,7);
 for(const item of [...grimAudioManifest.files,...grimStatsManifest])assert.ok(paths.includes("./"+item.path.replace(/^public\//,"")),"missing offline Grim Delve resource: "+item.path);
 for(const file of ["parchment-texture","leather-texture","page-frame","expedition"])assert.ok(paths.includes("./assets/manual/grim-delve/"+file+".png"),"missing offline Grim Delve manual: "+file);
+
+const midnightAudio=["music/menu","music/gameplay","music/victory","music/defeat","ambience/night-rain","ambience/night-city","sfx/cards/shuffle","sfx/cards/observe","sfx/cards/explore","sfx/cards/collect-location","sfx/cards/collect-evidence","sfx/cards/mark-path","sfx/cards/return-note","sfx/events/threat-revealed","sfx/events/fourth-evidence","sfx/events/fatal-threat","sfx/events/dead-end","sfx/events/extraction","sfx/interface/button","sfx/interface/page"];
+for(const p of midnightAudio)assert.ok(paths.includes("./assets/audio/midnight-syndicate/"+p+".wav"),"missing Midnight audio: "+p);
+for(const p of ["manual/midnight-syndicate/dossier-paper.png","manual/midnight-syndicate/dossier-cover-folder.png","statistics/midnight-syndicate/newspaper-paper.png","statistics/midnight-syndicate/detective-photo.png"])assert.ok(paths.includes("./assets/"+p),"missing Midnight artwork: "+p);

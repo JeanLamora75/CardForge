@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { PlayableLearningGame, LearningChoice, LearningPreferences } from "../application/learning.ts";
 import { readLearningPreferences, saveLearningPreferences } from "../application/learning.ts";
+import {playMidnightSound,setMidnightReading} from "../application/midnight-audio.ts";
 import {playGrimSound} from "../application/grim-delve-audio.ts";
 import type { GrimHelpStatus } from "./GrimDelveBoard.tsx";
 import type { SkydeckManualPage } from "./SkydeckRulebook.tsx";
@@ -45,8 +46,10 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
   const immersiveBoard=gameId==="gridcannon"||gameId==="clear-the-dungeon"||gameId==="loot-the-loop"||gameId==="card-capture";
   const helpDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const node=helpDialog.current;if(!immersiveBoard||!node)return;if(thunderHelp&&!node.open)node.showModal();else if(!thunderHelp&&node.open)node.close();},[thunderHelp,gameId,mode,immersiveBoard]);
+  useEffect(()=>{if(gameId==="loot-the-loop"&&showRules){setMidnightReading(true);return()=>setMidnightReading(false);}},[gameId,showRules]);
   function closeHelp(){
     if(gameId==="clear-the-dungeon")playGrimSound("close");
+    if(gameId==="loot-the-loop")playMidnightSound("button");
     helpDialog.current?.close();
     setShowRules(false);
     onCloseThunderHelp?.();
@@ -64,7 +67,7 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
           {mode === "learn" ? "Jouer librement" : gameId==="gridcannon"?"Tutoriel":"Relancer le tutoriel"}
         </button>
         {mode === "learn" ? <button className="secondary-action" type="button" onClick={() => {setTutorialRun(v => v + 1);if(immersiveBoard)onCloseThunderHelp?.();}}>Recommencer l’entraînement</button> : null}
-        <button className="secondary-action" type="button" aria-expanded={showRules} onClick={() => {if(gameId==="clear-the-dungeon")playGrimSound("button");setShowRules(v => !v);}}>
+        <button className="secondary-action" type="button" aria-expanded={showRules} onClick={() => {if(gameId==="clear-the-dungeon")playGrimSound("button");if(gameId==="loot-the-loop")playMidnightSound("page");setShowRules(v => !v);}}>
           {showRules ? "Masquer les règles" : gameId==="gridcannon"?"Règles":"Consulter les règles"}
         </button>
         {gameId!=="card-capture"?<label className="learning-hints"><input type="checkbox" checked={hintsEnabled} onChange={() => onHintsChange(!hintsEnabled)} /> Aide contextuelle</label>:null}

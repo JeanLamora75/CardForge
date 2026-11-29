@@ -4,6 +4,7 @@ import { localizeSurface } from "./i18n/surface.ts";
 import { readSharedSettings, saveSharedSettings, type SharedSettings } from "./application/shared-settings.ts";
 import { resumeAudio, suspendAudio, updateAudioPreferences, setThemedMusic } from "./application/audio.ts";
 import {setThunderScene,setThunderHidden,unlockThunderAudio,updateThunderAudio,playThunderSound} from "./application/thunderfighter-audio.ts";
+import {setMidnightScene,setMidnightHidden,unlockMidnightAudio,updateMidnightAudio,playMidnightSound} from "./application/midnight-audio.ts";
 import {setGrimScene,setGrimHidden,unlockGrimAudio,updateGrimAudio,playGrimSound} from "./application/grim-delve-audio.ts";
 import { setSkydeckScene, setSkydeckHidden, unlockSkydeckAudio, updateSkydeckAudio, playSkydeckSound } from "./application/skydeck-audio.ts";
 import { canPlay, games, type GameEntry, type GameId } from "./catalog";
@@ -173,17 +174,17 @@ export default function App() {
   const changePreferences = (next: SharedSettings) => {
     setPreferences(next);
     updateAudioPreferences(next);
-    updateSkydeckAudio(next);updateThunderAudio(next);updateGrimAudio(next);
+    updateSkydeckAudio(next);updateThunderAudio(next);updateGrimAudio(next);updateMidnightAudio(next);
     let store: Storage | null = null;
     try { store = window.localStorage; } catch { /* Storage can be blocked. */ }
     setSettingsSaveFailed(!saveSharedSettings(store, next));
   };
   useEffect(() => {
     updateAudioPreferences(preferences);
-    updateSkydeckAudio(preferences);updateThunderAudio(preferences);updateGrimAudio(preferences);
-    const onVisibility = () => {setSkydeckHidden(document.hidden);setThunderHidden(document.hidden);setGrimHidden(document.hidden);if(document.hidden)suspendAudio();else resumeAudio();};
+    updateSkydeckAudio(preferences);updateThunderAudio(preferences);updateGrimAudio(preferences);updateMidnightAudio(preferences);
+    const onVisibility = () => {setSkydeckHidden(document.hidden);setThunderHidden(document.hidden);setGrimHidden(document.hidden);setMidnightHidden(document.hidden);if(document.hidden)suspendAudio();else resumeAudio();};
     onVisibility();
-    const unlock=()=>{unlockSkydeckAudio();unlockThunderAudio();unlockGrimAudio();};
+    const unlock=()=>{unlockSkydeckAudio();unlockThunderAudio();unlockGrimAudio();unlockMidnightAudio();};
     window.addEventListener("pointerdown",unlock);
     window.addEventListener("keydown",unlock);
     document.addEventListener("visibilitychange", onVisibility);
@@ -191,7 +192,7 @@ export default function App() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointerdown",unlock);
       window.removeEventListener("keydown",unlock);
-      setSkydeckScene("off");setThunderScene("off");setGrimScene("off");
+      setSkydeckScene("off");setThunderScene("off");setGrimScene("off");setMidnightScene("off");
       suspendAudio();
     };
   }, []);
@@ -220,8 +221,9 @@ export default function App() {
     const scene=route.page==="game"&&route.gameId==="card-capture"?(route.section==="board"?"gameplay":"menu"):"off";
     const thunder=route.page==="game"&&route.gameId==="gridcannon"?(route.section==="board"?"gameplay":"menu"):"off";
     const grim=route.page==="game"&&route.gameId==="clear-the-dungeon"?(route.section==="board"?"gameplay":route.section==="rules"?"rules":"menu"):"off";
-    setThemedMusic(scene!=="off"||thunder!=="off"||grim!=="off");
-    setSkydeckScene(scene);setThunderScene(thunder);setGrimScene(grim);
+    const midnight=route.page==="game"&&route.gameId==="loot-the-loop"?(route.section==="board"?"gameplay":"menu"):"off";
+    setThemedMusic(scene!=="off"||thunder!=="off"||grim!=="off"||midnight!=="off");
+    setSkydeckScene(scene);setThunderScene(thunder);setGrimScene(grim);setMidnightScene(midnight);
   },[route]);
   const { progress, error } = useCatalogProgress();
   const lastTrigger = useRef<HTMLElement | null>(null);
@@ -232,6 +234,7 @@ export default function App() {
   const navigate = (next: CatalogRoute) => {
     if(route.page==="game"&&route.gameId==="card-capture")playSkydeckSound("button");
     if(route.page==="game"&&route.gameId==="gridcannon")playThunderSound("button");
+    if(route.page==="game"&&route.gameId==="loot-the-loop")playMidnightSound("button");
     if(route.page==="game"&&route.gameId==="clear-the-dungeon")playGrimSound(next.page==="game"&&next.gameId==="clear-the-dungeon"&&next.section==="detail"?"close":"button");
     const hash = routeHash(next);
     if (window.location.hash === hash || (!hash && !window.location.hash)) {

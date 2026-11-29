@@ -1,3 +1,4 @@
+import {playMidnightSound,playMidnightAction,setMidnightFinished,setMidnightReading} from "../application/midnight-audio.ts";
 import { visibleMidnightNarrative } from "../application/midnight-narratives.ts";
 import { visibleMidnightArt } from "../application/midnight-card-art.ts";
 import type { Locale } from "../i18n/language.ts";
@@ -54,9 +55,9 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const [detailCard,setDetailCard]=useState<PublicLoopCard|null>(null);
   const cardDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const d=cardDialog.current;if(detailCard&&d&&!d.open)d.showModal();else if(!detailCard&&d?.open)d.close();},[detailCard]);
-  function inspectCard(card:PublicLoopCard){if(card.faceUp)setDetailCard(card);}
+  function inspectCard(card:PublicLoopCard){if(card.faceUp){playMidnightSound("page");setDetailCard(card);}}
   const dialog=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{const d=dialog.current;if(inspection&&d&&!d.open)d.showModal();else if(!inspection&&d?.open)d.close();},[inspection]);
+  useEffect(()=>{const d=dialog.current;if(inspection&&d&&!d.open){playMidnightSound(inspection==="menu"?"button":"page");d.showModal();}else if(!inspection&&d?.open)d.close();},[inspection]);
   useEffect(()=>{
     let cancelled=false;
     mounted.current=true;
@@ -65,7 +66,9 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
         const existing=tutorial ? practiceMidnightSyndicate({seed:54}) : await resumeMidnightSyndicate(createIndexedDbGameStorage());
         if(cancelled)return;
         session.current=existing??null;
+        setMidnightFinished(!!existing&&existing.getState().outcome!=="in-progress");
         setState(existing?.getState()??null);
+        if(tutorial)playMidnightSound("shuffle");
         setNotice(tutorial?"Entraînement sans sauvegarde":existing?"Partie reprise · sauvegarde locale":"");
       } catch {
         if(!cancelled){setBlocked(true);setError("Sauvegarde incompatible ou inaccessible. Elle est conservée.");}
@@ -83,7 +86,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   }
   function adopt(next:Session) {
     session.current=next;
-    if(mounted.current){setState(next.getState());setPreview(null);setReplacement(null);setNotice("Partie enregistrée");}
+    if(mounted.current){setMidnightFinished(false);playMidnightSound("shuffle");setState(next.getState());setPreview(null);setReplacement(null);setNotice("Partie enregistrée");}
   }
   async function start() {
     await run(async()=>adopt(await startMidnightSyndicate(createIndexedDbGameStorage(),crypto.randomUUID(),setup())));
@@ -107,11 +110,14 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     if(!legal.some(a=>JSON.stringify(a)===JSON.stringify(command)))return;
     lastActionAt.current=performance.now();
     await run(async()=>{
+      const before=inspectMidnightSyndicate(session.current!.getState());
       const result=await session.current!.dispatch(command);
       if(!mounted.current)return;
       setPreview(null);
       if(!result.accepted){setError("Action refusée : ce coup n’est plus autorisé.");return;}
-      setState(session.current!.getState());
+      const next=session.current!.getState();
+      setState(next);
+      playMidnightAction(command,before,inspectMidnightSyndicate(next));
       setMovement(n=>n+1);
       setNotice(tutorial?"Action d’entraînement":"Action enregistrée");
       actionsHeading.current?.focus();
@@ -119,6 +125,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   }
   const view=state?inspectMidnightSyndicate(state):null;
   const summary=state?makeMidnightSyndicateSummary(state):null;
+  useEffect(()=>{if(inspection==="stats"){setMidnightReading(true);return()=>setMidnightReading(false);}},[inspection]);
   const tr=(fr:string,en:string)=>language==="en"?en:fr;
   const ending=summary&&state?midnightEnding(summary.outcome,state.lossCause??null,language):null;
   const scene=ending?(summary?.outcome==="win"?"victory":ending.file??"dead-end"):null;
@@ -212,7 +219,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     {replacement?<div className="ms-confirm-overlay"><div className="ms-confirm" role="group" aria-label="Confirmation de nouvelle partie">
       <p>{view.outcome==="in-progress"?"Abandonner la partie actuelle et recommencer ?":"Commencer une nouvelle partie ?"}</p>
       <button ref={confirmation} className="primary-action" disabled={busy} onClick={()=>void replace()}>Confirmer</button>
-      <button className="secondary-action" disabled={busy} onClick={()=>{setPreview(null);setReplacement(null);actionsHeading.current?.focus();}}>Annuler</button>
+      <button className="secondary-action" disabled={busy} onClick={()=>{playMidnightSound("button");setPreview(null);setReplacement(null);actionsHeading.current?.focus();}}>Annuler</button>
     </div></div>:null}
     {drag?<div className={"ms-drag-ghost"+(drag.returning?" ms-drag-return":"")} aria-hidden="true" style={{left:drag.x,top:drag.y,width:drag.width,height:drag.height}}><Card card={drag.card} language={language}/></div>:null}
     <dialog ref={dialog} className={"ms-inspect-dialog"+(inspection==="stats"?" msc-dialog":"")} onClose={()=>setInspection(null)} onCancel={()=>setInspection(null)} aria-label={inspection==="stats"?tr("Statistiques","Statistics"):inspection==="menu"?tr("Menu du jeu","Game menu"):inspection==="loot"?tr("Butin","Loot"):tr("Parcours","Route")}>
