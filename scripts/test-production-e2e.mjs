@@ -1420,7 +1420,7 @@ async function grimSanctuaryScreens(){
    const page=await context.newPage();await page.goto(HOST+"#game/clear-the-dungeon/statistics");
    await page.locator(".gds-content[data-ready=true]").waitFor();
    const before=await readSaved(page,"clear-the-dungeon");
-   for(const [won,lost,abandoned] of [[0,0,0],[0,0,3],[0,4,0],[1,3,2],[2,2,0],[3,1,0],[4,0,0]]){
+   for(const [won,lost,abandoned] of [[0,0,0],[0,0,3],[0,4,0],[1,3,2],[2,2,0],[3,1,0],[4,0,0],[999,1000,10000]]){
     await page.evaluate(async fixture=>{
      const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("cardforge",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
      try{await new Promise((resolve,reject)=>{const tx=db.transaction("statistics","readwrite");tx.objectStore("statistics").put(fixture);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}
@@ -1431,15 +1431,17 @@ async function grimSanctuaryScreens(){
     assert.equal(Number(await page.locator(".gds-gem").getAttribute("data-fill")),rate??0);
     assert.equal(await page.locator(".gds-gem-lit").count(),rate>0?1:0);
     if(rate>0)assert.equal(await page.locator(".gds-gem-lit").evaluate(n=>parseFloat(n.style.clipPath.slice(6))),100-rate*100);
-    for(const [key,value] of Object.entries({won,lost,abandoned,total:won+lost+abandoned}))assert.equal(await page.locator('[data-stat="'+key+'"]').textContent(),String(value));
+    for(const [key,value] of Object.entries({won,lost,abandoned,total:won+lost+abandoned}))assert.equal(await page.locator('[data-stat="'+key+'"]').textContent(),new Intl.NumberFormat(locale).format(value));
    }
    const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots",{recursive:true});
    for(const [width,height] of sizes){
     await page.setViewportSize({width,height});await page.evaluate(()=>document.fonts.ready);
     const images=page.locator(".gds-relic-art img");assert.equal(await images.count(),3);
     await images.evaluateAll(nodes=>Promise.all(nodes.map(n=>n.decode())));
-    const geometry=await images.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.parentElement.getBoundingClientRect(),label=n.closest("dt").querySelector("span").getBoundingClientRect(),s=getComputedStyle(n);return {src:n.currentSrc,w:r.width,h:r.height,visible:n.naturalWidth>0&&s.visibility==="visible"&&s.display!=="none"&&Number(s.opacity)>0,inside:r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=label.top+1&&r.bottom<=innerHeight+1,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===n};}));
+    const geometry=await images.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.parentElement.getBoundingClientRect(),label=n.closest(".gds-relic").querySelector(".gds-altar").getBoundingClientRect(),s=getComputedStyle(n);return {src:n.currentSrc,w:r.width,h:r.height,visible:n.naturalWidth>0&&s.visibility==="visible"&&s.display!=="none"&&Number(s.opacity)>0,inside:r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=label.top+1&&r.bottom<=innerHeight+1,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===n};}));
     assert.ok(geometry.every(g=>g.visible&&g.inside&&g.hit&&g.w>=32&&g.h>=32),JSON.stringify({locale,width,height,geometry}));
+    assert.ok(await page.locator(".gds-altar").evaluateAll(nodes=>nodes.every(n=>Array.from(n.children).every(x=>{const a=x.getBoundingClientRect(),b=n.getBoundingClientRect();return a.top>=b.top+3&&a.bottom<=b.bottom-3&&a.left>=b.left+3&&a.right<=b.right-3&&x.scrollWidth<=x.clientWidth+1;}))));
+    assert.ok(await images.evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationName==="none")));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2&&document.documentElement.scrollWidth<=innerWidth+2),"sanctuary must fit viewport");
     await page.screenshot({path:"ux-screenshots/grim-statistics-"+locale+"-"+width+"x"+height+".png",animations:"disabled"});
    }
@@ -1467,6 +1469,9 @@ async function grimManualMatrix(){
    const page=await context.newPage();await page.goto(HOST+"#game/clear-the-dungeon/rules");
    const book=page.locator(".gdm-book");await book.waitFor();await page.evaluate(()=>document.fonts.ready);
    assert.equal(await book.locator(".gdm-toc button").count(),8);
+   if(height>width)assert.ok(Math.abs(await book.locator(".gdm-paper").evaluate(n=>n.getBoundingClientRect().width/n.closest(".gdm-book").clientWidth)-.8)<.04);
+   assert.ok(await book.locator(".gdm-toc").evaluate(n=>Array.from(n.children).every(x=>x.getBoundingClientRect().bottom<=n.getBoundingClientRect().bottom+1&&x.getBoundingClientRect().right<=n.getBoundingClientRect().right+1)));
+   await page.screenshot({path:"ux-screenshots/grim-manual/"+locale+"-"+width+"x"+height+"-toc.png",animations:"disabled"});
    await book.locator(".gdm-toc button").first().click();
    for(let n=1;n<=24;n++){
     await book.locator('.gdm-page-body[data-page="'+n+'"]').waitFor();
