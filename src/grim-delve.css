@@ -276,3 +276,11 @@
 .gd-last-hand{display:flex;justify-content:center;gap:5px}.gd-last-hand>*{width:25%}
 @media(prefers-reduced-motion:reduce){.gd-end-scene::after{animation:none}}
 :root[data-motion=off] .gd-end-scene::after{animation:none}
+
+/* V4: preserve existing HUD artwork; reserve real inner tracks. */
+.grim-command-page .grim-board .grim-counters,.grim-command-page .grim-board[data-compact=true] .grim-counters{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,17fr) minmax(0,25fr) minmax(0,16fr);gap:0;padding:8px 12px;min-height:64px}
+.grim-command-page .grim-counters .gd-counter{min-width:0;padding:0 4px;gap:2px;align-content:center;justify-items:center;text-align:center}.grim-command-page .grim-counters .gd-counter small{font-size:clamp(9px,2.55vw,12px);line-height:1.05}.grim-command-page .grim-counters .gd-counter strong{font-size:clamp(12px,3.7vw,18px);line-height:1.05}
+.grim-command-page .gd-hearts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:100%;max-width:154px;min-width:0}.grim-command-page .grim-counters .gd-hearts img{width:100%;height:auto;max-width:20px;max-height:20px;object-fit:contain}
+.gd-damage[data-danger=danger] strong{color:#ffc26a}.gd-damage[data-danger=critical] strong{color:#ff9b83}
+@media(orientation:portrait) and (min-height:700px){.grim-command-page{--gd-hand-height:clamp(125px,calc(100dvw * .40),220px)}.grim-command-page .grim-hand .gd-card-shell{width:min(calc((82% - 12px)/3),calc(var(--gd-hand-height)*2/3));}.grim-command-page .grim-board .grim-hand{gap:6px;min-height:var(--gd-hand-height);height:var(--gd-hand-height)}}
+.grim-command-page .gd-footer{padding-inline:8px;margin-bottom:12px}.gd-mission-menu{width:min(88vw,420px)}.gd-mission-menu h2,.gd-mission-menu p{margin:0}.gd-mission-actions{display:grid;gap:6px}.gd-mission-actions button{min-height:44px;color:#ffeac4;font:700 15px Georgia;background:#39271a url("/art/buttons/grim-delve/primary.webp") center/100% 100% no-repeat;border:0;padding:6px}.gd-mission-actions button:nth-child(2){background-image:url("/art/buttons/grim-delve/secondary.webp")}.gd-mission-actions button:last-child{background:#632820;border:1px solid #bc8156;border-radius:4px}.gd-mission-actions button:disabled{opacity:.5}
