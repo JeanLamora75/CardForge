@@ -85,10 +85,18 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const [missionConfirm,setMissionConfirm]=useState(false);
   const [missionError,setMissionError]=useState("");
   useEffect(()=>{
-    if(seenMissionRequest.current===missionRequest||busy)return;
+    if(seenMissionRequest.current===missionRequest)return;
+    // Keep requests pending until the board has loaded; do not consume a request
+    // before its dialog exists. A write in progress does not prevent opening it.
+    if(!state&&busy)return;
+    if(!state||state.outcome!=="in-progress"){seenMissionRequest.current=missionRequest;onMissionExit?.();return;}
+    const dialog=missionDialog.current;
+    if(!dialog||!dialog.isConnected)return;
+    if(!dialog.open){
+      setMissionConfirm(false);setMissionError("");setAim(null);
+      dialog.showModal();
+    }
     seenMissionRequest.current=missionRequest;
-    if(!state||state.outcome!=="in-progress"){onMissionExit?.();return;}
-    setMissionConfirm(false);setMissionError("");setAim(null);missionDialog.current?.showModal();
   },[missionRequest,busy,state,onMissionExit]);
   async function abandonMission(){
     if(busy||committing.current||!session.current)return;
@@ -341,11 +349,11 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   function renderCard(id:string){const view=state?thunderCardView(state,id,language,revealed):null;return view?<ThunderTacticalCard key={id} card={view} locale={language} onInspect={()=>{playThunderSound("activation","sounds",.4);inspectTrigger.current=document.activeElement as HTMLElement;setInspected(id);}}/>:null;}
   if(state&&state.outcome!=="in-progress")return <ThunderfighterEnding state={state} tutorial={tutorial} language={language} busy={busy} notice={notice} onReplay={()=>void replay()} onExitTutorial={onExitTutorial}/>;
   return <section className={`thunder-board${tutorial?" tf-training":""}${state?.outcome==="in-progress"?" tf-live":""}`} aria-labelledby="thunder-title" onKeyDown={event=>{if(event.key==="Escape"&&!event.defaultPrevented&&(selection||targetChoice||special||canUndo)&&!inspected){event.preventDefault();event.stopPropagation();if(!busy)void cancelOrder();}}}>
-    <dialog ref={missionDialog} className="tf-mission-dialog tf-ending-dialog" data-i18n-ignore aria-label={en?"Mission menu":"Menu de mission"} onCancel={e=>{e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}}}>
+    <dialog ref={missionDialog} className="tf-mission-dialog tf-ending-dialog" onClose={()=>{document.querySelector<HTMLButtonElement>(".tf-header-back")?.focus({preventScroll:true});}} data-i18n-ignore aria-label={en?"Mission menu":"Menu de mission"} onCancel={e=>{e.preventDefault();e.stopPropagation();if(!committing.current)missionDialog.current?.close();}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}}}>
       <header><div><small>THUNDERFIGHTER</small><h3>{missionConfirm?(en?"AUTHORIZE WITHDRAWAL":"AUTORISER LE REPLI"):(en?"MISSION IN PROGRESS":"MISSION EN COURS")}</h3></div></header>
       <div className="tf-mission-content">
         <div className="tf-mission-metrics"><span>{en?"Neutralized":"Neutralisés"}<strong>{state?.defeatedFigures?.length??0}/12</strong></span><span>{en?"Deck":"Pioche"}<strong>{state?.drawPile.length??0}</strong></span><span>{en?"Reserve":"Réserve"}<strong>{state?.specialReserve.length??0}</strong></span></div>
-        {missionConfirm?<><p>{tutorial?(en?"End this training without recording statistics?":"Terminer cet entraînement sans enregistrer de statistiques ?"):(en?"End this mission permanently? It will count as an abandonment, not a defeat.":"Mettre définitivement fin à cette mission ? Elle sera comptée comme un abandon, pas une défaite.")}</p><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>void abandonMission()}>{en?"Confirm abandonment":"Confirmer l’abandon"}</button><button type="button" disabled={busy} onClick={()=>setMissionConfirm(false)}>{en?"Cancel":"Annuler"}</button></>:<><button type="button" disabled={busy} onClick={()=>{playThunderSound("activation","sounds",.5);missionDialog.current?.close();}}>{en?"Resume mission":"Reprendre la mission"}</button><button type="button" disabled={busy} onClick={()=>{missionDialog.current?.close();onMissionExit?.();}}>{tutorial?(en?"Leave training":"Quitter l’entraînement"):(en?"Suspend mission":"Suspendre la mission")}</button><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>setMissionConfirm(true)}>{en?"Abandon mission":"Abandonner la mission"}</button></>}
+        {missionConfirm?<><p>{tutorial?(en?"End this training without recording statistics?":"Terminer cet entraînement sans enregistrer de statistiques ?"):(en?"End this mission permanently? It will count as an abandonment, not a defeat.":"Mettre définitivement fin à cette mission ? Elle sera comptée comme un abandon, pas une défaite.")}</p><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>void abandonMission()}>{en?"Confirm abandonment":"Confirmer l’abandon"}</button><button type="button" disabled={busy} onClick={()=>setMissionConfirm(false)}>{en?"Cancel":"Annuler"}</button></>:<><button type="button" onClick={()=>{playThunderSound("activation","sounds",.5);missionDialog.current?.close();}}>{en?"Resume mission":"Reprendre la mission"}</button><button type="button" disabled={busy} onClick={()=>{missionDialog.current?.close();onMissionExit?.();}}>{tutorial?(en?"Leave training":"Quitter l’entraînement"):(en?"Suspend mission":"Suspendre la mission")}</button><button type="button" className="tf-mission-danger" onClick={()=>setMissionConfirm(true)}>{en?"Abandon mission":"Abandonner la mission"}</button></>}
         {missionError?<p role="alert">{missionError}</p>:null}
       </div>
     </dialog>
