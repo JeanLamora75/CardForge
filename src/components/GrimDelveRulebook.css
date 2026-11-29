@@ -88,3 +88,14 @@
 .gdm-toc .gdm-toc-icon{display:block;width:100%;height:clamp(20px,3.6dvh,28px);max-height:100%;object-fit:contain;justify-self:center}
 @media(orientation:portrait) and (max-height:650px){.gdm-contents-page{grid-template-rows:40px minmax(0,1fr) 0 auto}.gdm-contents-page .gdm-header>img{height:40px}.gdm-contents-page .gdm-paper{padding-top:20px;padding-bottom:24px}.gdm-toc .gdm-toc-icon{height:20px}}
 @media(orientation:landscape){.gdm-contents-page{grid-template-rows:37px minmax(0,1fr) 0 auto}.gdm-contents-page .gdm-header>img{height:37px}.gdm-contents-page .gdm-paper{padding-top:clamp(14px,5dvh,35px);padding-bottom:clamp(18px,5dvh,40px)}}
+
+/* Contents finishing: reserve the lower ornamental corners, not just the paper edge. */
+@media(orientation:portrait){
+ .gdm-contents-page .gdm-paper{padding-top:clamp(27px,5dvh,49px);padding-bottom:clamp(40px,9.5dvh,88px)}
+ .gdm-contents-page .gdm-toc{flex:0 1 auto;min-height:0;grid-template-rows:repeat(8,minmax(0,1fr));height:min(100%,46dvh)}
+ .gdm-contents-page .gdm-toc button{padding-block:2px;min-height:0}
+}
+@media(orientation:portrait) and (max-height:650px){
+ .gdm-contents-page .gdm-paper{padding-top:24px;padding-bottom:36px}
+ .gdm-contents-page .gdm-toc{height:54dvh;flex-shrink:1}
+}
