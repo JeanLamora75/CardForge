@@ -268,3 +268,11 @@
 .ms-command-page .ms-panel-buttons .ms-advance-car{display:block;width:96%;height:clamp(19px,3.8dvh,42px);object-fit:contain;pointer-events:none}
 .ms-command-page .ms-panel-buttons .ms-panel-icon-search{height:clamp(19px,3.8dvh,38px);width:auto}
 @media(max-width:360px),(orientation:landscape) and (max-height:430px){.ms-command-page .ms-panel-buttons .ms-advance-car,.ms-command-page .ms-panel-buttons .ms-panel-icon-search{height:18px}}
+
+/* MS-AUTO: a forced observation uses the ordinary engine action, with a brief staggered reveal. */
+.ms-auto-observation{flex:none;min-height:44px;display:grid;place-items:center;color:#f2d49a;font-size:clamp(.68rem,2vw,.95rem);text-align:center;background:#102e2c;border:1px solid #b18d4e;border-radius:4px}
+.ms-decision[data-revealed=true] .ms-decision-art{animation:ms-auto-reveal 260ms ease-out both;transform-origin:center}
+.ms-decision:nth-child(2)[data-revealed=true] .ms-decision-art{animation-delay:130ms}
+@keyframes ms-auto-reveal{from{transform:perspective(600px) rotateY(-85deg);opacity:.15}to{transform:none;opacity:1}}
+:root[data-motion=off] .ms-decision[data-revealed=true] .ms-decision-art{animation:none}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=on]) .ms-decision[data-revealed=true] .ms-decision-art{animation:none}}

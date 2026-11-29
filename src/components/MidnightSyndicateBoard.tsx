@@ -1,4 +1,5 @@
 import {playMidnightSound,playMidnightAction,setMidnightFinished,setMidnightReading} from "../application/midnight-audio.ts";
+import { shouldAutoObserve } from "../application/midnight-auto-observe.ts";
 import { visibleMidnightNarrative } from "../application/midnight-narratives.ts";
 import { visibleMidnightArt } from "../application/midnight-card-art.ts";
 import type { Locale } from "../i18n/language.ts";
@@ -51,6 +52,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const actionsHeading = useRef<HTMLHeadingElement>(null);
   const mounted = useRef(false);
   const [movement,setMovement]=useState(0);
+  const [revealedPositions,setRevealedPositions]=useState<number[]>([]);
   const routeRef=useRef<HTMLElement>(null);
   useLayoutEffect(()=>{if(state&&routeRef.current)routeRef.current.scrollTo({top:0,behavior:"instant"});},[state,movement]);
   const [inspection,setInspection]=useState<"route"|"loot"|"evidence"|"menu"|"stats"|null>(null);
@@ -124,8 +126,10 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       setPreview(null);
       if(!result.accepted){setError("Action refusée : ce coup n’est plus autorisé.");return;}
       const next=session.current!.getState();
+      const after=inspectMidnightSyndicate(next);
+      setRevealedPositions(command.type==="look-around"?after.deck.slice(0,2).filter((card,i)=>card.faceUp&&!before.deck[i]?.faceUp).map(card=>card.position):[]);
       setState(next);
-      playMidnightAction(command,before,inspectMidnightSyndicate(next));
+      playMidnightAction(command,before,after);
       setMovement(n=>n+1);
 
       actionsHeading.current?.focus({preventScroll:true});
@@ -193,6 +197,18 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   function routeKey(event:ReactKeyboardEvent<HTMLElement>){
     if(event.key==="Escape"&&preview!==null){event.preventDefault();event.stopPropagation();cancelRoute();}
   }
+  const automaticObservation=!!view&&shouldAutoObserve(view.actions);
+  useEffect(()=>{
+    if(!automaticObservation||!state||busy||blocked||error||inspection||detailCard||drag||seenMission.current!==missionRequest)return;
+    const expected=state;
+    const delay=reducedMotion()?310:520;
+    const timer=setInterval(()=>{
+      if(!mounted.current||lock.current||!session.current||JSON.stringify(session.current.getState())!==JSON.stringify(expected))return;
+      if(document.querySelector("dialog[open]"))return;
+      if(shouldAutoObserve(inspectMidnightSyndicate(expected).actions))void apply({type:"look-around"});
+    },delay);
+    return()=>clearInterval(timer);
+  },[automaticObservation,state,busy,blocked,error,inspection,detailCard,drag,missionRequest]);
   const explorationActions=view?.actions.filter(a=>a.type==="look-around"||a.type==="explore")??[];
   const markLabel=tr("Marquer le chemin (Maj+Entrée)","Mark path (Shift+Enter)");
   const returnLabel=tr("Restituer la note (Maj+Entrée)","Return note (Shift+Enter)");
@@ -260,7 +276,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
           const extraction=arrivalArt?.frame==="neutral";
           const movable=card.position===0&&canMark;
           const effect=kind==="green"?tr("Revenez ici par exploration.","Return here by exploring."):kind==="burgundy"?tr("Atterrir ici : défaite.","Landing here: defeat."):kind==="neutral"?tr("Arrivez ici avec 4 preuves.","Land here with 4 clues."):kind==="hidden"?tr("À découvrir","Unknown"):tr("Piste","Lead");
-          return <article key={card.position} className="ms-decision" data-kind={kind} data-i18n-ignore>
+          return <article key={card.position} className="ms-decision" data-kind={kind} data-revealed={revealedPositions.includes(card.position)?"true":undefined} data-i18n-ignore>
             <p className="ms-decision-position">{card.position===0?tr("Lieu actuel","Current location"):tr("Piste proposée","Proposed lead")}</p>
             {item?<button type="button" className={"ms-decision-identity ms-visible"+(movable?" ms-draggable":"")} aria-label={item[language]+(movable?" · "+markLabel:"")} aria-keyshortcuts={movable?"Shift+Enter":undefined} title={movable?markLabel:undefined} onClick={()=>inspectCard(card)} onPointerDown={movable?event=>beginDrag(event,card,{type:"mark-path"}):undefined} onKeyDown={event=>{if(movable&&event.shiftKey&&event.key==="Enter"){event.preventDefault();event.stopPropagation();if(!event.repeat)void apply({type:"mark-path"});}}}>
               {movable?<span className="ms-transfer-indicator" aria-hidden="true">↕</span>:null}
@@ -270,7 +286,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
             {action&&distance!==null?<div className="ms-panel-command"><div className="ms-destination-info" data-danger={danger?"true":undefined}><strong><PanelIcon kind="pin"/>{tr("Avancer de ","Advance ")}{distance}{tr(distance===1?" case":" cases",distance===1?" space":" spaces")}</strong><span>{tr("Prochaine destination : ","Next destination: ")}<b className={danger?"ms-danger-name":""}>{danger?<PanelIcon kind="warning"/>:null}{arrivalArt?arrivalArt[language]:tr("inconnue","unknown")}</b></span>{extraction?<small>{tr("4 preuves nécessaires","4 pieces of evidence required")}</small>:null}</div><div className="ms-panel-buttons"><button type="button" className="ms-route-action" data-distance={distance} disabled={busy||blocked||!!drag} aria-pressed={preview===distance} onClick={()=>selectRoute(distance)}><PanelIcon kind="search"/><span>{tr("Voir le trajet","View route")}</span></button><button type="button" className="ms-decision-action" data-action="explore" data-distance={distance} disabled={busy||blocked||!!drag} onClick={()=>void apply(action)}><img className="ms-advance-car" src={import.meta.env.BASE_URL+"assets/icons/midnight-syndicate/advance-car.webp"} alt="" draggable={false}/><span>{tr("Avancer +","Advance +")}{distance}</span></button></div></div>:<div className="ms-decision-effect"><strong>{kind==="green"?tr("Preuve repérée","Evidence spotted"):kind==="burgundy"?tr("Danger","Danger"):kind==="neutral"?tr("Exfiltration","Extraction"):null}</strong><span>{effect}</span></div>}
           </article>;
         })}</div>
-        {explorationActions.some(a=>a.type==="look-around")?<div className="ms-actions"><button type="button" data-action="look-around" className="secondary-action" disabled={busy||blocked||!!drag} onClick={()=>void apply({type:"look-around"})}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Observer","Observe")}</button></div>:null}
+        {automaticObservation&&!error?<div className="ms-auto-observation" role="status" data-i18n-ignore>{tr("Observation des environs…","Observing surroundings…")}</div>:explorationActions.some(a=>a.type==="look-around")?<div className="ms-actions"><button type="button" data-action="look-around" className="secondary-action" disabled={busy||blocked||!!drag} onClick={()=>void apply({type:"look-around"})}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Observer","Observe")}</button></div>:null}
         {hintsEnabled&&!explorationActions.length?<p className="ms-hint" data-i18n-ignore>{tr("Utilisez les notes pour poursuivre.","Use the notes to continue.")}</p>:null}
       </section>
       <section className="ms-controls" data-ms-zone="notes">
