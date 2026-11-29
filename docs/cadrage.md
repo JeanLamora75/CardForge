@@ -9,7 +9,7 @@
 6. Gratuit et sans publicité en version initiale ; aucune monétisation intégrée.
 7. Solo local en priorité, sans compte ni serveur nécessaire aux parties.
 8. Modèle commun de paquet, moteur de règles indépendant par jeu.
-9. Publication directement sur `main` pour les travaux validés.
+9. Publication sur `main` pour les travaux validés. Depuis le 29 novembre 2026, toute modification graphique passe par une branche de validation et les critères bloquants CF-QUAL-01 à 32 (docs/sally-quality-rules.md).
 
 ## Premier jeu candidat
 Clear the Dungeon, style Dark Fantasy. Maquette de référence : ambiance de donjon, quatre colonnes de créatures, main de héros, factions illustrées. La maquette n'est **pas** un document de règles.
