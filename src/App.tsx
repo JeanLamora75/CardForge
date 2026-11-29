@@ -4,6 +4,7 @@ import { localizeSurface } from "./i18n/surface.ts";
 import { readSharedSettings, saveSharedSettings, type SharedSettings } from "./application/shared-settings.ts";
 import { resumeAudio, suspendAudio, updateAudioPreferences, setThemedMusic } from "./application/audio.ts";
 import {setThunderScene,setThunderHidden,unlockThunderAudio,updateThunderAudio,playThunderSound} from "./application/thunderfighter-audio.ts";
+import {setGrimScene,setGrimHidden,unlockGrimAudio,updateGrimAudio,playGrimSound} from "./application/grim-delve-audio.ts";
 import { setSkydeckScene, setSkydeckHidden, unlockSkydeckAudio, updateSkydeckAudio, playSkydeckSound } from "./application/skydeck-audio.ts";
 import { canPlay, games, type GameEntry, type GameId } from "./catalog";
 import {
@@ -24,6 +25,7 @@ import { Gallery, WorldMenu, WorldLogo, WorldBackdrop } from "./components/Immer
 const GameLearning = lazy(() => import("./components/GameLearning.tsx"));
 const Rulebook = lazy(() => import("./components/GameLearning.tsx").then(module => ({default: module.Rulebook})));
 const ThunderfighterRulebook = lazy(() => import("./components/ThunderfighterRulebook.tsx"));
+const GrimDelveStatistics = lazy(() => import("./components/GrimDelveStatistics.tsx"));
 const GrimDelveRulebook = lazy(() => import("./components/GrimDelveRulebook.tsx"));
 const MidnightSyndicateRulebook = lazy(() => import("./components/MidnightSyndicateRulebook.tsx"));
 const SkydeckRulebook = lazy(() => import("./components/SkydeckRulebook.tsx"));
@@ -121,6 +123,7 @@ function GameDetail({
   if(game.id==="gridcannon"&&section==="statistics")return <ThunderfighterStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="loot-the-loop"&&section==="statistics")return <MidnightSyndicateStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="card-capture"&&section==="statistics")return <SkydeckStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
+  if(game.id==="clear-the-dungeon"&&section==="statistics")return <GrimDelveStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="clear-the-dungeon"&&section==="rules")return <GrimDelveRulebook language={language} onBack={onBack}/>;
   if(game.id==="gridcannon"&&section==="rules")return <ThunderfighterRulebook language={language} onBack={onBack}/>;
   if(game.id==="loot-the-loop"&&section==="rules")return <MidnightSyndicateRulebook language={language} onBack={onBack}/>;
@@ -170,17 +173,17 @@ export default function App() {
   const changePreferences = (next: SharedSettings) => {
     setPreferences(next);
     updateAudioPreferences(next);
-    updateSkydeckAudio(next);updateThunderAudio(next);
+    updateSkydeckAudio(next);updateThunderAudio(next);updateGrimAudio(next);
     let store: Storage | null = null;
     try { store = window.localStorage; } catch { /* Storage can be blocked. */ }
     setSettingsSaveFailed(!saveSharedSettings(store, next));
   };
   useEffect(() => {
     updateAudioPreferences(preferences);
-    updateSkydeckAudio(preferences);updateThunderAudio(preferences);
-    const onVisibility = () => {setSkydeckHidden(document.hidden);setThunderHidden(document.hidden);if(document.hidden)suspendAudio();else resumeAudio();};
+    updateSkydeckAudio(preferences);updateThunderAudio(preferences);updateGrimAudio(preferences);
+    const onVisibility = () => {setSkydeckHidden(document.hidden);setThunderHidden(document.hidden);setGrimHidden(document.hidden);if(document.hidden)suspendAudio();else resumeAudio();};
     onVisibility();
-    const unlock=()=>{unlockSkydeckAudio();unlockThunderAudio();};
+    const unlock=()=>{unlockSkydeckAudio();unlockThunderAudio();unlockGrimAudio();};
     window.addEventListener("pointerdown",unlock);
     window.addEventListener("keydown",unlock);
     document.addEventListener("visibilitychange", onVisibility);
@@ -188,7 +191,7 @@ export default function App() {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointerdown",unlock);
       window.removeEventListener("keydown",unlock);
-      setSkydeckScene("off");setThunderScene("off");
+      setSkydeckScene("off");setThunderScene("off");setGrimScene("off");
       suspendAudio();
     };
   }, []);
@@ -216,8 +219,9 @@ export default function App() {
   useEffect(()=>{
     const scene=route.page==="game"&&route.gameId==="card-capture"?(route.section==="board"?"gameplay":"menu"):"off";
     const thunder=route.page==="game"&&route.gameId==="gridcannon"?(route.section==="board"?"gameplay":"menu"):"off";
-    setThemedMusic(scene!=="off"||thunder!=="off");
-    setSkydeckScene(scene);setThunderScene(thunder);
+    const grim=route.page==="game"&&route.gameId==="clear-the-dungeon"?(route.section==="board"?"gameplay":route.section==="rules"?"rules":"menu"):"off";
+    setThemedMusic(scene!=="off"||thunder!=="off"||grim!=="off");
+    setSkydeckScene(scene);setThunderScene(thunder);setGrimScene(grim);
   },[route]);
   const { progress, error } = useCatalogProgress();
   const lastTrigger = useRef<HTMLElement | null>(null);
@@ -228,6 +232,7 @@ export default function App() {
   const navigate = (next: CatalogRoute) => {
     if(route.page==="game"&&route.gameId==="card-capture")playSkydeckSound("button");
     if(route.page==="game"&&route.gameId==="gridcannon")playThunderSound("button");
+    if(route.page==="game"&&route.gameId==="clear-the-dungeon")playGrimSound(next.page==="game"&&next.gameId==="clear-the-dungeon"&&next.section==="detail"?"close":"button");
     const hash = routeHash(next);
     if (window.location.hash === hash || (!hash && !window.location.hash)) {
       setRoute(next);
@@ -274,16 +279,17 @@ export default function App() {
   const msSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="board";
   const msStatsSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="statistics";
   const msManualSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="rules";
+  const grimStatsSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="statistics";
   const grimManualSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="rules";
   const grimSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="board";
   const skySurface=route.page==="game"&&route.gameId==="card-capture"&&(route.section==="board"||route.section==="rules"||route.section==="statistics");
   const currentGame = route.page === "game" ? games.find(game => game.id === route.gameId) : undefined;
 
   return (
-    <main ref={surfaceRef} className={`shell ${immersive?"forge-full":route.page==="catalog"?"forge-home":settingsSurface?"forge-settings-surface":thunderSurface?"thunder-command-surface":msStatsSurface?"msc-surface":msManualSurface?"msm-surface":grimManualSurface?"gdm-surface":grimSurface?"grim-command-surface":msSurface?"ms-command-surface":skySurface?"sd-command-surface":""}`}>
+    <main ref={surfaceRef} className={`shell ${immersive?"forge-full":route.page==="catalog"?"forge-home":settingsSurface?"forge-settings-surface":thunderSurface?"thunder-command-surface":msStatsSurface?"msc-surface":msManualSurface?"msm-surface":grimStatsSurface?"gds-surface":grimManualSurface?"gdm-surface":grimSurface?"grim-command-surface":msSurface?"ms-command-surface":skySurface?"sd-command-surface":""}`}>
       {route.page==="catalog"||settingsSurface?<WorldBackdrop slug="cardforge"/>:null}
       {skySurface?<picture className="sd-deck-backdrop" aria-hidden="true"><source media="(orientation:landscape)" srcSet={import.meta.env.BASE_URL+"art/boards/skydeck/landscape.webp"}/><img src={import.meta.env.BASE_URL+"art/boards/skydeck/portrait.webp"} alt="" draggable={false}/></picture>:null}
-      {!immersive&&!thunderSurface&&!grimSurface&&!grimManualSurface&&!msManualSurface&&!msStatsSurface&&!msSurface&&!skySurface?<header className={route.page==="catalog"?"topbar forge-gallery-header":settingsSurface?"topbar forge-settings-header":"topbar"}>
+      {!immersive&&!thunderSurface&&!grimSurface&&!grimStatsSurface&&!grimManualSurface&&!msManualSurface&&!msStatsSurface&&!msSurface&&!skySurface?<header className={route.page==="catalog"?"topbar forge-gallery-header":settingsSurface?"topbar forge-settings-header":"topbar"}>
         <button ref={brandRef} className="brand" type="button" onClick={() => navigate(HOME)}
           aria-label="CardForge, retour au catalogue">
           {route.page==="catalog"||settingsSurface?<WorldLogo slug="cardforge" title="CardForge"/>:<><span className="brand-icon" aria-hidden="true">♠</span> CardForge</>}
