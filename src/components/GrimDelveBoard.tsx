@@ -13,7 +13,7 @@ import GrimDelveCard from "./GrimDelveCard.tsx";
 import GrimDelveInspection from "./GrimDelveInspection.tsx";
 import { grimCardView, grimCardBack } from "../application/grim-delve-art.ts";
 import { grimAttackProgress } from "../application/grim-delve-card-view.ts";
-import { playGameplayEffect } from "../application/audio.ts";
+import {playGrimSound,playGrimAction,setGrimFinished} from "../application/grim-delve-audio.ts";
 import GrimDelveDiscard from "./GrimDelveDiscard.tsx";
 import { grimDropAction } from "../application/grim-delve-interaction.ts";
 
@@ -62,7 +62,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
           const practice = createTutorialSession(grimDelveEngine, { seed: 3301 });
           if (cancelled) return;
           session.current = practice;
-          setState(practice.getState());
+          setGrimFinished(false);setState(practice.getState());
           setLegal(practice.getLegalActions());
           setNotice("Exercice guidé · les actions ne sont jamais enregistrées.");
           return;
@@ -70,7 +70,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
         const restored = await resumeRegisteredGame(grimDelveEngine, createIndexedDbGameStorage(), options);
         if (cancelled) return;
         session.current = restored ?? null;
-        setState(restored?.getState() ?? null);
+        setGrimFinished(restored?.getState().outcome==="win"||restored?.getState().outcome==="loss");setState(restored?.getState() ?? null);
         setLegal(restored?.getLegalActions() ?? []);
         setNotice(restored ? "Partie locale restaurée, sans remélanger les cartes." : "Aucune partie enregistrée. Lancez une partie pour ouvrir le plateau.");
       } catch (error) {
@@ -86,7 +86,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
       const created = await startPersistentGame(grimDelveEngine, createIndexedDbGameStorage(),
         { ...options, sessionId: crypto.randomUUID() }, { seed: Math.floor(Math.random() * 0x100000000) });
       session.current = created;
-      setState(created.getState());
+      setGrimFinished(false);playGrimSound("deal");setState(created.getState());
       setLegal(created.getLegalActions());
       setNotice("Nouvelle partie enregistrée sur cet appareil.");
     } catch (error) { setNotice(storageRecoveryMessage(error, "start")); }
@@ -102,7 +102,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
         { seed: Math.floor(Math.random() * 0x100000000) }, crypto.randomUUID(),
       );
       session.current = restored;
-      setState(restored.getState());
+      setGrimFinished(false);playGrimSound("deal");setState(restored.getState());
       setLegal(restored.getLegalActions());
       setSelected(null);
       setNotice("Nouvelle expédition enregistrée. Bonne chance !");
@@ -122,14 +122,15 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
     lock.current=true;
     setBusy(true);
     try {
+      const before=session.current.getState();
       const result = await session.current.dispatch(action);
       if (!result.accepted) {
-        setNotice("Coup refusé par le moteur : " + result.reason);
+        playGrimSound("invalid");setNotice("Coup refusé par le moteur : " + result.reason);
       } else {
         setState(result.state);
         setLegal(session.current.getLegalActions());
         setSelected(null);
-        playGameplayEffect(result.state.outcome === "win" ? "victory" : result.state.outcome === "loss" ? "defeat" : "place");
+        playGrimAction(action,before,result.state);
         setNotice(result.state.outcome === "win" ? "Victoire ! Les 12 monstres sont vaincus." :
           result.state.outcome === "loss" ? "Défaite : " + (result.state.endReason === "damage" ? "7 dégâts." : "pioche épuisée.") :
           `${tutorial ? "Coup d’entraînement" : "Action enregistrée"} : ${actionName[action.type]}.`);
@@ -157,7 +158,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
     setDrag(null);
     const zone=document.elementFromPoint(x,y)?.closest<HTMLElement>("[data-gd-drop]");
     const action=grimDropAction(legal,id,zone?.dataset.gdDrop??"",zone?.dataset.monsterId);
-    if(action)request(action);else setNotice(language==="fr"?"Dépôt interdit : carte conservée.":"Invalid drop: card kept.");
+    if(action)request(action);else {playGrimSound("invalid");setNotice(language==="fr"?"Dépôt interdit : carte conservée.":"Invalid drop: card kept.");}
   }
   const instruction = state?.outcome!=="in-progress"||!hintsEnabled ? "" : active
     ? (()=>{const fr=language==="fr";const types=new Set(actions.map(a=>a.type));const choices:string[]=[];
@@ -208,7 +209,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
             {monster ? <div className="gd-monster-stack" data-gd-drop="monster" data-monster-id={monster} data-hidden={column.length-1}><Card language={language} id={monster} onInspect={()=>setInspected(monster)} ready={!!progress?.ready} triggerable={triggerable} target={!!target} onClick={target ? ()=>request(target) : undefined} disabled={busy}/></div> : <span className="gd-empty">Colonne libérée</span>}
             <div className="gd-attack-slots" data-gd-drop="slot" data-monster-id={monster} data-valid={!!slotTarget}>
             {attack?.powers.map(power => <div key={power.cardId} className="grim-placed">
-              <Card language={language} id={power.cardId} onDrag={legal.some(a=>"cardId" in a&&a.cardId===power.cardId&&(a.type==="move-power"||a.type==="take-back"))?(p,x,y)=>gesture(power.cardId,p,x,y):undefined} onInspect={()=>setInspected(power.cardId)} onClick={() => setSelected(power.cardId)} disabled={busy} selected={selected === power.cardId} />
+              <Card language={language} id={power.cardId} onDrag={legal.some(a=>"cardId" in a&&a.cardId===power.cardId&&(a.type==="move-power"||a.type==="take-back"))?(p,x,y)=>gesture(power.cardId,p,x,y):undefined} onInspect={()=>setInspected(power.cardId)} onClick={() => {playGrimSound("select");setSelected(power.cardId);}} disabled={busy} selected={selected === power.cardId} />
               <small className="gd-sr-only">{power.handNumber === state.handNumber ? "Reprise possible selon le moteur" : "Pose antérieure"}</small>
             </div>)}
             {monster ? Array.from({length:2-(attack?.powers.length??0)},(_,i)=><button type="button" className="gd-empty-slot" key={i} disabled={busy||!slotTarget} aria-label={language==="fr"?"Emplacement de puissance libre":"Free power slot"} onClick={()=>{if(slotTarget)request(slotTarget);}}><span aria-hidden="true">✧</span></button>) : null}
@@ -225,7 +226,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
       <p role="status" aria-live="polite" className={`grim-notice gd-play-notice${showNotice?"":" gd-no-notice"}`}>{showNotice}</p>
       <h3 className="gd-banner gd-hand-banner">Votre main</h3>
       <div className="grim-hand" data-gd-drop="hand" data-valid={canReturn}>{state.hand.length ? state.hand.map(id =>
-        <Card language={language} key={id} id={id} playable={legal.some(a=>"cardId" in a&&a.cardId===id&&(a.type==="place-power"||a.type==="trigger-attack"))} onDrag={(p,x,y)=>gesture(id,p,x,y)} onInspect={()=>setInspected(id)} onClick={() => setSelected(current=>current===id?null:id)} disabled={busy} selected={selected === id} />
+        <Card language={language} key={id} id={id} playable={legal.some(a=>"cardId" in a&&a.cardId===id&&(a.type==="place-power"||a.type==="trigger-attack"))} onDrag={(p,x,y)=>gesture(id,p,x,y)} onInspect={()=>setInspected(id)} onClick={() => {playGrimSound("select");setSelected(current=>current===id?null:id);}} disabled={busy} selected={selected === id} />
       ) : <p>La main est vide.</p>}</div>
       {state.outcome === "in-progress" ? <div className="grim-actions gd-footer" data-contextual={!!selected}>
         {selected ? <>
