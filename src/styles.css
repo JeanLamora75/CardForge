@@ -1709,3 +1709,8 @@ main.shell.forge-full{position:fixed;inset:0;height:100dvh;min-height:0;overflow
 @keyframes tf-audio-reveal{from{opacity:.5;filter:brightness(1.6)}to{opacity:1;filter:none}}
 :root[data-motion=off] .thunder-board .tf-current-card[data-reveal=true] .tf-pending-card{animation:none;}
 @media(prefers-reduced-motion:reduce){:root:not([data-motion=on]) .thunder-board .tf-current-card[data-reveal=true] .tf-pending-card{animation:none;}}
+
+.tf-mission-dialog[open]{position:fixed;inset:0;margin:auto;box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100dvh - 16px);overflow:auto;pointer-events:auto;}
+.tf-mission-dialog:not([open]){display:none;}
+.tf-mission-dialog .tf-mission-content{flex:0 0 auto;min-width:0;}
+.tf-command-header .tf-header-back{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;}
