@@ -13,7 +13,7 @@ import { storageRecoveryMessage } from "../application/storage-recovery-messages
 import { createTutorialSession } from "../application/learning.ts";
 import { replayFinishedGame } from "../application/game-results.ts";
 import ThunderfighterEnding from "./ThunderfighterEnding.tsx";
-import { playGameplayEffect } from "../application/audio.ts";
+import {playThunderSound,playThunderCues,thunderActionCues,finishThunderMission,setThunderFinished,resetThunderEffects} from "../application/thunderfighter-audio.ts";
 import type {Locale} from "../i18n/language.ts";
 import {thunderCardView,thunderCardLabel} from "../application/thunderfighter-card-view.ts";
 import {ThunderTacticalCard,ThunderCardDetail,ThunderCardFace} from "./ThunderfighterCard.tsx";
@@ -96,7 +96,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     try{
       const next=await session.current.abandon();
       if(!next.accepted)throw new Error("Mission not active");
-      missionDialog.current?.close();setSelection(null);setSpecial(null);setTargetChoice(null);setAim(null);setEffect(null);setUndoNotice(false);setState(next.state);setLegal([]);
+      missionDialog.current?.close();setSelection(null);setSpecial(null);setTargetChoice(null);setAim(null);setEffect(null);setUndoNotice(false);setState(next.state);setLegal([]);finishThunderMission("abandoned");
     }catch{setMissionError(language==="en"?"Withdrawal could not be saved. Your mission remains active.":"Impossible d’enregistrer le repli. Votre mission reste active.");}
     finally{committing.current=false;setBusy(false);}
   }
@@ -117,10 +117,10 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const specialTrigger=useRef<HTMLButtonElement|null>(null);
   const en=language==="en";
   useEffect(()=>{if(selection)confirmButton.current?.focus();},[selection]);
-  function cancelSelection(){setAim(null);setSelection(null);setTargetChoice(null);setSpecial(null);const trigger=special?specialTrigger.current:actionTrigger.current;requestAnimationFrame(()=>trigger?.isConnected&&trigger.focus());}
+  function cancelSelection(){playThunderSound("undo","sounds",.65);setAim(null);setSelection(null);setTargetChoice(null);setSpecial(null);const trigger=special?specialTrigger.current:actionTrigger.current;requestAnimationFrame(()=>trigger?.isConnected&&trigger.focus());}
   const [inspected,setInspected]=useState<string|null>(null);
   const inspectTrigger=useRef<HTMLElement|null>(null);
-  function closeInspect(){setInspected(null);requestAnimationFrame(()=>inspectTrigger.current?.focus());}
+  function closeInspect(){playThunderSound("activation","sounds",.35);setInspected(null);requestAnimationFrame(()=>inspectTrigger.current?.focus());}
   const [notice, setNotice] = useState("Chargement de Thunderfighter…");
   useEffect(()=>{if(!/^(Coup enregistré|Coup d’entraînement) :/.test(notice))return;const timer=setTimeout(()=>setNotice(current=>current===notice?"":current),1800);return()=>clearTimeout(timer);},[notice]);
   useEffect(() => {
@@ -130,7 +130,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
         if (tutorial) {
           const practice = createTutorialSession(thunderfighterEngine, { seed: 3201 });
           if (cancelled) return;
-          session.current = practice;
+          session.current = practice;setThunderFinished(false);playThunderSound("activation");
           setState(practice.getState());
           setLegal(practice.getLegalActions());
           setNotice("Mission guidée · vos coups ne sont pas sauvegardés.");
@@ -138,7 +138,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
         }
         const restored = await resumeRegisteredGame(thunderfighterEngine, createIndexedDbGameStorage(), options);
         if (cancelled) return;
-        session.current = restored ?? null;
+        session.current = restored ?? null;setThunderFinished(!!restored&&restored.getState().outcome!=="in-progress");if(restored&&restored.getState().outcome==="in-progress")playThunderSound("activation","sounds",.55);
         setState(restored?.getState() ?? null);
         setLegal(restored?.getLegalActions() ?? []);
         setNotice(restored ? "" : "Commencez une partie.");
@@ -154,7 +154,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     try {
       const created = await startPersistentGame(thunderfighterEngine, createIndexedDbGameStorage(),
         { ...options, sessionId: crypto.randomUUID() }, { seed: Math.floor(Math.random() * 0x100000000) });
-      session.current = created;
+      session.current = created;setThunderFinished(false);playThunderSound("activation");
       setState(created.getState());
       setLegal(created.getLegalActions());
       setNotice("");
@@ -170,7 +170,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
         thunderfighterEngine, createIndexedDbGameStorage(), options,
         { seed: Math.floor(Math.random() * 0x100000000) }, crypto.randomUUID(),
       );
-      session.current = restored;
+      session.current = restored;setThunderFinished(false);playThunderSound("activation");
       setState(restored.getState());
       setLegal(restored.getLegalActions());
       setSelection(null);setSpecial(null);setTargetChoice(null);
@@ -187,7 +187,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     try {
       const restored=await session.current.undo();
       if(restored.accepted){
-        setState(restored.state);setLegal(session.current.getLegalActions());setEffect(null);
+        resetThunderEffects();playThunderSound("undo");setState(restored.state);setLegal(session.current.getLegalActions());setEffect(null);
         setUndoNotice(true);setNotice(en?"Tactical formation restored.":"Dispositif tactique restauré.");
       }
     }catch(error){setNotice(storageRecoveryMessage(error,"write"));}
@@ -208,13 +208,14 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     if (busy || committing.current || !action || !session.current || !state) return;
     if (!isThunderActionLegal(session.current.getLegalActions(),action)) {
       setLegal(session.current.getLegalActions());setSpecial(null);setTargetChoice(null);setSelection(null);
-      setNotice("Cette action n'est plus autorisée.");
+      setNotice("Cette action n'est plus autorisée.");playThunderSound("alert","sounds",.55);
       return;
     }
     setAim(null);committing.current=true;
     setBusy(true);
     try {
       let result = await session.current.dispatch(action);
+      let autoDraw=false;
       if(result.accepted)setUndoNotice(false);
       // Draw only when preparation has just ended and no tactical alternative exists.
       if(result.accepted && (action.type==="skip-replacement" || action.type==="draw-replacement" || state.phase==="replacement-figures") && result.state.phase==="playing") {
@@ -222,18 +223,21 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
         if(nextActions.length===1 && nextActions[0].type==="draw-card") {
           setState(result.state);setLegal(nextActions);
           const drawn=await session.current.dispatch(nextActions[0]);
-          if(drawn.accepted)result=drawn;
+          if(drawn.accepted){result=drawn;autoDraw=true;}
         }
       }
-      if (!result.accepted) setNotice("Action refusée : " + result.reason);
+      if (!result.accepted){setNotice("Action refusée : " + result.reason);playThunderSound("alert","sounds",.55);}
       else {
         const nextResult = getThunderfighterResult(result.state);
         const shots = (result.state.defeatedFigures??[]).filter(id=>!(state.defeatedFigures??[]).includes(id));
         setState(result.state);
         setLegal(session.current.getLegalActions());
-        const effectKind=nextResult.outcome==="win"?"victory":nextResult.outcome==="loss"?"defeat":shots.length?"shot":action.type==="assign-armor"?"armor":action.type==="extract"||action.type==="reassign"?"special":"place";
-        setEffect({kind:effectKind,action:action.type,serial:++effectSerial.current,shots:getActionShotAnalysis(state,action).filter(shot=>shots.includes(shot.figureId))});
-        playGameplayEffect(effectKind);
+        const analysis=getActionShotAnalysis(state,action);
+        const effectKind=analysis.length?"shot":action.type==="assign-armor"?"armor":action.type==="extract"||action.type==="reassign"?"special":autoDraw||action.type.startsWith("draw-")?"radar":"place";
+        setEffect({kind:effectKind,action:action.type,serial:++effectSerial.current,shots:analysis});
+        const cues=thunderActionCues(action,state,result.state,analysis);
+        if(autoDraw)cues.push({key:"radar",delay:100,factor:.7});
+        if(nextResult.outcome==="win"||nextResult.outcome==="loss"){finishThunderMission(nextResult.outcome);}else playThunderCues(cues);
         setNotice(nextResult.outcome === "win" ? `Victoire ! Score : ${nextResult.officialScore}.` :
           nextResult.outcome === "loss" ? `Défaite : ${nextResult.reason === "armor" ? "armure excessive" : "impasse"}.` :
           shots.length ? `${shots.length > 1 ? "Double tir" : "Tir"} : ${shots.map(labelOf).join(" et ")}.` :
@@ -254,6 +258,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     if(busy||committing.current)return false;
     const actions=contextualThunderActions(legal,figures,context,kind,index);
     if(!actions.length)return false;
+    if(actions.some(a=>state&&getActionShotAnalysis(state,a).length))playThunderSound("lock","sounds",.5);
     setSpecial(context);actionTrigger.current=trigger;
     if(context&&context.from===undefined&&actions.some(a=>a.type==="reassign")){
       setSelection(null);setTargetChoice(null);setSpecial({...context,from:index});return true;
@@ -298,7 +303,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     const cell=cancel?null:document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>("[data-tf-kind][data-tf-index]");
     const kind=cell?.dataset.tfKind,index=Number(cell?.dataset.tfIndex);
     if(cell&&(kind==="pile"||kind==="sector")&&selectTarget(kind,index,g.context,g.origin.querySelector("button.tf-tactical")??g.origin)){setGhost(null);}
-    else{setSpecial(null);setSelection(null);setTargetChoice(null);const rect=g.origin.querySelector("button.tf-tactical")?.getBoundingClientRect()??g.origin.getBoundingClientRect();setGhost({id:g.id,x:rect.left+rect.width/2,y:rect.top+rect.height/2,returning:true});returnTimer.current=setTimeout(()=>setGhost(null),190);}
+    else{if(!cancel)playThunderSound("alert","sounds",.45);setSpecial(null);setSelection(null);setTargetChoice(null);const rect=g.origin.querySelector("button.tf-tactical")?.getBoundingClientRect()??g.origin.getBoundingClientRect();setGhost({id:g.id,x:rect.left+rect.width/2,y:rect.top+rect.height/2,returning:true});returnTimer.current=setTimeout(()=>setGhost(null),190);}
   }
   function dragHandlers(id:string,context:SpecialSelection|null){return {onPointerDown:(e:ReactPointerEvent<HTMLElement>)=>startDrag(e,id,context),onPointerMove:moveDrag,onPointerUp:(e:ReactPointerEvent<HTMLElement>)=>finishDrag(e),onPointerCancel:(e:ReactPointerEvent<HTMLElement>)=>finishDrag(e,true),onLostPointerCapture:(e:ReactPointerEvent<HTMLElement>)=>{if(drag.current?.capture===e.target)finishDrag(e,true);},onClickCapture:(e:ReactMouseEvent<HTMLElement>)=>{if(suppressClick.current&&e.detail!==0){suppressClick.current=false;e.preventDefault();e.stopPropagation();}}};}
   const previewId=selection?.type==="place-number"||selection?.type==="assign-armor"?state?.pendingNumeric:selection?.type==="place-figure"?state?.pendingFigures[0]:selection?.type==="reassign"?state?.grid[selection.from]?.at(-1):null;
@@ -332,14 +337,14 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const placement = state && state.pendingFigures.length ? getFigurePlacementOptions(state) : null;
   const revealed=search?.visible?search.revealedNumerics:[];
   const detail=state&&inspected?thunderCardView(state,inspected,language,revealed):null;
-  function renderCard(id:string){const view=state?thunderCardView(state,id,language,revealed):null;return view?<ThunderTacticalCard key={id} card={view} locale={language} onInspect={()=>{inspectTrigger.current=document.activeElement as HTMLElement;setInspected(id);}}/>:null;}
+  function renderCard(id:string){const view=state?thunderCardView(state,id,language,revealed):null;return view?<ThunderTacticalCard key={id} card={view} locale={language} onInspect={()=>{playThunderSound("activation","sounds",.4);inspectTrigger.current=document.activeElement as HTMLElement;setInspected(id);}}/>:null;}
   if(state&&state.outcome!=="in-progress")return <ThunderfighterEnding state={state} tutorial={tutorial} language={language} busy={busy} notice={notice} onReplay={()=>void replay()} onExitTutorial={onExitTutorial}/>;
   return <section className={`thunder-board${tutorial?" tf-training":""}${state?.outcome==="in-progress"?" tf-live":""}`} aria-labelledby="thunder-title" onKeyDown={event=>{if(event.key==="Escape"&&!event.defaultPrevented&&(selection||targetChoice||special||canUndo)&&!inspected){event.preventDefault();event.stopPropagation();if(!busy)void cancelOrder();}}}>
     <dialog ref={missionDialog} className="tf-mission-dialog tf-ending-dialog" data-i18n-ignore aria-label={en?"Mission menu":"Menu de mission"} onCancel={e=>{e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();if(!busy)missionDialog.current?.close();}}}>
       <header><div><small>THUNDERFIGHTER</small><h3>{missionConfirm?(en?"AUTHORIZE WITHDRAWAL":"AUTORISER LE REPLI"):(en?"MISSION IN PROGRESS":"MISSION EN COURS")}</h3></div></header>
       <div className="tf-mission-content">
         <div className="tf-mission-metrics"><span>{en?"Neutralized":"Neutralisés"}<strong>{state?.defeatedFigures?.length??0}/12</strong></span><span>{en?"Deck":"Pioche"}<strong>{state?.drawPile.length??0}</strong></span><span>{en?"Reserve":"Réserve"}<strong>{state?.specialReserve.length??0}</strong></span></div>
-        {missionConfirm?<><p>{tutorial?(en?"End this training without recording statistics?":"Terminer cet entraînement sans enregistrer de statistiques ?"):(en?"End this mission permanently? It will count as an abandonment, not a defeat.":"Mettre définitivement fin à cette mission ? Elle sera comptée comme un abandon, pas une défaite.")}</p><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>void abandonMission()}>{en?"Confirm abandonment":"Confirmer l’abandon"}</button><button type="button" disabled={busy} onClick={()=>setMissionConfirm(false)}>{en?"Cancel":"Annuler"}</button></>:<><button type="button" disabled={busy} onClick={()=>missionDialog.current?.close()}>{en?"Resume mission":"Reprendre la mission"}</button><button type="button" disabled={busy} onClick={()=>{missionDialog.current?.close();onMissionExit?.();}}>{tutorial?(en?"Leave training":"Quitter l’entraînement"):(en?"Suspend mission":"Suspendre la mission")}</button><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>setMissionConfirm(true)}>{en?"Abandon mission":"Abandonner la mission"}</button></>}
+        {missionConfirm?<><p>{tutorial?(en?"End this training without recording statistics?":"Terminer cet entraînement sans enregistrer de statistiques ?"):(en?"End this mission permanently? It will count as an abandonment, not a defeat.":"Mettre définitivement fin à cette mission ? Elle sera comptée comme un abandon, pas une défaite.")}</p><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>void abandonMission()}>{en?"Confirm abandonment":"Confirmer l’abandon"}</button><button type="button" disabled={busy} onClick={()=>setMissionConfirm(false)}>{en?"Cancel":"Annuler"}</button></>:<><button type="button" disabled={busy} onClick={()=>{playThunderSound("activation","sounds",.5);missionDialog.current?.close();}}>{en?"Resume mission":"Reprendre la mission"}</button><button type="button" disabled={busy} onClick={()=>{missionDialog.current?.close();onMissionExit?.();}}>{tutorial?(en?"Leave training":"Quitter l’entraînement"):(en?"Suspend mission":"Suspendre la mission")}</button><button type="button" className="tf-mission-danger" disabled={busy} onClick={()=>setMissionConfirm(true)}>{en?"Abandon mission":"Abandonner la mission"}</button></>}
         {missionError?<p role="alert">{missionError}</p>:null}
       </div>
     </dialog>
@@ -420,14 +425,14 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
           const faction=joker?"Singularity":label.split(" · ").at(-1);
           const slotStatus=spent?"spent":!held?"absent":available?"ready":"locked";
           if(!held)return <div key={id} className="tf-equipment-empty" data-faction={faction} data-equipment-id={id} data-equipment-status={slotStatus} aria-label={label+" · "+(spent?(en?"Spent":"Consommé"):(en?"Not held":"Non détenu"))}><strong>{joker?"S":"α"}</strong><small>{joker?id.slice(-1):label.split(" · ").at(-1)}</small><span>{spent?"×":"—"}</span></div>;
-          return <div key={id} data-equipment-id={id} data-equipment-status={slotStatus} data-active={special?.cardId===id} data-recovery={recoveryAvailable&&available&&!special&&!selection} data-faction={faction} className="tf-special-unit tf-drag-source" {...dragHandlers(id,special?.cardId===id?special:{cardId:id})}>{renderCard(id)}<button type="button" className="secondary-action tf-special-use" data-special-id={id} title={view?.rule} aria-label={(en?"Use ":"Utiliser ")+label+" · "+(view?.rule??"")} aria-pressed={special?.cardId===id} data-i18n-ignore disabled={busy||!available} onClick={event=>{setAim(null);if(special?.cardId===id){cancelSelection();return;}specialTrigger.current=event.currentTarget;setSelection(null);setTargetChoice(null);setSpecial({cardId:id});}}><small>{special?.cardId===id&&!selection?(en?"Cancel":"Annuler"):joker?"S "+id.slice(-1):view?.faction}</small><span className="tf-equipment-lamp" aria-hidden="true"/></button></div>;
+          return <div key={id} data-equipment-id={id} data-equipment-status={slotStatus} data-active={special?.cardId===id} data-recovery={recoveryAvailable&&available&&!special&&!selection} data-faction={faction} className="tf-special-unit tf-drag-source" {...dragHandlers(id,special?.cardId===id?special:{cardId:id})}>{renderCard(id)}<button type="button" className="secondary-action tf-special-use" data-special-id={id} title={view?.rule} aria-label={(en?"Use ":"Utiliser ")+label+" · "+(view?.rule??"")} aria-pressed={special?.cardId===id} data-i18n-ignore disabled={busy||!available} onClick={event=>{setAim(null);if(special?.cardId===id){cancelSelection();return;}playThunderSound("lock","sounds",.4);specialTrigger.current=event.currentTarget;setSelection(null);setTargetChoice(null);setSpecial({cardId:id});}}><small>{special?.cardId===id&&!selection?(en?"Cancel":"Annuler"):joker?"S "+id.slice(-1):view?.faction}</small><span className="tf-equipment-lamp" aria-hidden="true"/></button></div>;
         })}</div>
 
       </section>
       <div className="tf-console-controls tf-hero-controls" data-exception={!!targetChoice||fallbackActions.some(a=>a!==scannerAction)||!!search?.visible}>
       {search?.visible ? <section className="thunder-search" aria-label="Recherche">
-        <button type="button" className="secondary-action tf-search-history" data-i18n-ignore onClick={()=>searchDialog.current?.showModal()}>{en?"Revealed cards":"Cartes révélées"} · {search.revealedNumerics.length}</button>
-        <dialog ref={searchDialog} className="tf-help-dialog" aria-label={en?"Revealed cards":"Cartes révélées"}><button type="button" className="tf-dialog-close" data-i18n-ignore onClick={()=>searchDialog.current?.close()}>{en?"Close":"Fermer"}</button><p data-i18n-ignore>{en?"Revealed cards return to the bottom of the deck.":"Les cartes révélées seront replacées sous la pioche."}</p><div className="thunder-reserve tf-search-cards">{search.revealedNumerics.map(id => renderCard(id))}</div></dialog>
+        <button type="button" className="secondary-action tf-search-history" data-i18n-ignore onClick={()=>{playThunderSound("activation","sounds",.4);searchDialog.current?.showModal();}}>{en?"Revealed cards":"Cartes révélées"} · {search.revealedNumerics.length}</button>
+        <dialog ref={searchDialog} className="tf-help-dialog" aria-label={en?"Revealed cards":"Cartes révélées"}><button type="button" className="tf-dialog-close" data-i18n-ignore onClick={()=>{playThunderSound("activation","sounds",.3);searchDialog.current?.close();}}>{en?"Close":"Fermer"}</button><p data-i18n-ignore>{en?"Revealed cards return to the bottom of the deck.":"Les cartes révélées seront replacées sous la pioche."}</p><div className="thunder-reserve tf-search-cards">{search.revealedNumerics.map(id => renderCard(id))}</div></dialog>
         {search.integrityStatus === "invalid" ? <p role="alert">La partie ne peut pas continuer normalement.</p> : null}
       </section> : null}
       <div className="tf-command-line">
