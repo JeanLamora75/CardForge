@@ -223,3 +223,34 @@
 .ms-command-page .ms-route-stop.ms-route-cursor .ms-route-node{filter:none}
 .ms-command-page .ms-route-stop.ms-destination{outline-offset:-2px}
 @media(max-width:360px){.ms-frame-corner{width:12px;height:12px}.ms-command-page .ms-header h1 img{transform:scale(1.22)}}
+
+/* MS-CARDPANEL: Option A, two independent commands and image-first dossier. */
+.ms-command-page .ms-play-niche .ms-decision{grid-template-rows:auto minmax(0,1fr) auto auto;gap:clamp(2px,.5dvh,5px);padding:clamp(3px,.8vw,8px);border:1px solid #bd9653;border-radius:7px;box-shadow:inset 0 0 0 1px #b8914933}
+.ms-command-page .ms-decision-position{font-family:"Alegreya SC",Georgia,serif;font-weight:700;font-style:italic;background:#102b2b;border:1px solid #a8884d;border-radius:4px;padding:3px 1px;color:#f1d29a}
+.ms-command-page .ms-play-niche .ms-decision-identity{display:flex;align-items:stretch;justify-content:center;min-height:0;overflow:hidden}
+.ms-command-page .ms-play-niche .ms-decision-art{width:100%;height:100%;object-fit:contain;object-position:center bottom;max-height:100%}
+.ms-command-page .ms-play-niche .ms-decision-art:not(.ms-decision-back){object-fit:cover;object-position:center}
+.ms-command-page .ms-play-niche .ms-decision[data-kind=green] .ms-decision-art{object-fit:contain}
+.ms-command-page .ms-decision-copy strong{font-family:"Alegreya SC",Georgia,serif;font-size:clamp(.85rem,2.8vw,1.55rem);line-height:1.05;font-weight:700;font-style:italic}
+.ms-command-page .ms-decision-copy .ms-narrative{font-style:normal;margin:2px 0 0}
+.ms-panel-icon{display:block;flex:none;width:24px;height:24px;color:#e5bf77}
+.ms-decision-copy>.ms-panel-icon{width:80%;height:8px;margin:1px auto}
+.ms-panel-command{min-width:0;display:grid;gap:3px;align-self:end}
+.ms-destination-info{display:grid;gap:2px;min-width:0;border:1px solid #ad8a4d;border-radius:4px;padding:3px;background:#102e2c;font-size:clamp(.62rem,1.6vw,.87rem);line-height:1.1;overflow-wrap:anywhere}
+.ms-destination-info strong{display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap}
+.ms-destination-info .ms-panel-icon{width:12px;height:12px;display:inline-block;vertical-align:middle}
+.ms-destination-info b{font-weight:700}
+.ms-destination-info[data-danger=true]{border-color:#d68c7b;background:#402326}
+.ms-danger-name{color:#ffa396;animation:ms-danger-pulse 1.8s ease-in-out infinite}
+@keyframes ms-danger-pulse{50%{color:#ff7467;text-shadow:0 0 5px #ff746788}}
+:root[data-motion=off] .ms-danger-name{animation:none}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion=on]) .ms-danger-name{animation:none}}
+.ms-panel-buttons{display:grid;grid-template-columns:minmax(44px,1fr) minmax(44px,1.25fr);gap:3px;min-width:0}
+.ms-command-page .ms-panel-buttons button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:44px;min-height:44px;width:100%;padding:2px;color:#ffe3ad;font:inherit;font-size:clamp(.62rem,1.7vw,.9rem);line-height:1.05;border:1px solid #b18d4e;border-radius:5px;background:#18383c;overflow-wrap:anywhere;text-align:center;cursor:pointer}
+.ms-command-page .ms-panel-buttons .ms-decision-action{background:#254535;border-color:#e2b663;box-shadow:inset 0 0 0 1px #d4ac6155;font-weight:700}
+.ms-panel-buttons .ms-panel-icon{height:clamp(14px,3dvh,32px);width:auto;max-width:100%}
+.ms-panel-buttons .ms-panel-icon-car{width:90%;height:clamp(14px,3dvh,32px)}
+.ms-panel-buttons button[aria-pressed=true]{outline:2px solid #e7c47e;outline-offset:-2px}
+.ms-panel-buttons button:focus-visible{outline:2px solid #ffe4a7;outline-offset:-2px}
+.ms-panel-buttons button:disabled{opacity:.5}
+@media(max-width:360px),(max-height:430px) and (orientation:landscape){.ms-command-page .ms-play-niche .ms-decision{padding:2px;gap:2px}.ms-command-page .ms-decision-copy strong{font-size:.78rem}.ms-command-page .ms-decision-copy .ms-narrative{font-size:.64rem;line-height:1.08}.ms-panel-buttons{gap:2px}.ms-panel-buttons button span{font-size:.62rem}.ms-panel-buttons .ms-panel-icon{height:14px}.ms-destination-info{font-size:.61rem;padding:2px}.ms-decision-position{padding:1px}}

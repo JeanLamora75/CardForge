@@ -27,6 +27,7 @@ function Card({card,language,compact=false,onInspect,onPointerDown,onTransfer,tr
     {item?<><strong className="ms-card-value">{item.value}</strong><img className="ms-card-art" src={art("cards",item.file)} alt="" draggable={false}/><span className="ms-card-name">{item[language]}</span></>:null}
   </Tag>;
 }
+function PanelIcon({kind}:{kind:"search"|"car"|"warning"|"pin"|"divider"|"frame"}){return <svg className={"ms-panel-icon ms-panel-icon-"+kind} viewBox={kind==="car"?"0 0 120 48":"0 0 32 32"} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{kind==="car"?<><path d="M5 34L9 23 27 19 41 6Q62 1 79 8L92 22 111 25 116 35 111 39H7Z" fill="#a17b3c"/><path d="M35 20L44 9 59 8V21ZM64 8L77 11 86 21H64Z" fill="#102c31"/><path d="M30 24H91M63 22V36M98 26H111"/><circle cx="28" cy="37" r="9" fill="#152729"/><circle cx="94" cy="37" r="9" fill="#152729"/><circle cx="28" cy="37" r="3"/><circle cx="94" cy="37" r="3"/></>:kind==="search"?<><circle cx="13" cy="13" r="9"/><path d="M20 20L29 29" strokeWidth="5"/><path d="M8 13Q8 8 13 8"/></>:kind==="warning"?<><path d="M16 3L30 28H2Z"/><path d="M16 11V19M16 24V24.5"/></>:kind==="pin"?<><path d="M16 30S5 18 5 12a11 11 0 0 1 22 0c0 6-11 18-11 18Z"/><circle cx="16" cy="12" r="4"/></>:kind==="divider"?<path d="M1 16H12L16 12 20 16H31M12 16L16 20 20 16"/>:<path d="M1 10L7 3H25L31 10V22L25 29H7L1 22Z"/>}</svg>;}
 function FrameCorners(){return <span className="ms-frame-corners" aria-hidden="true">{["tl","tr","bl","br"].map(position=><svg key={position} className={"ms-frame-corner ms-corner-"+position} viewBox="0 0 24 24" width="24" height="24"><path d="M1 23V10Q1 1 10 1H23M5 20V11Q5 5 11 5H20" fill="none" stroke="#bf9752" strokeWidth="1.5"/><path d="M8 17V12L12 8H17M1 10L10 1" fill="none" stroke="#e3bc76" strokeWidth="1"/><path d="M2 2L7 2L2 7Z" fill="#e3bc76"/></svg>)}</span>;}
 export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true,onReplayTutorial,language="fr",missionRequest=0,onMissionExit}:{tutorial?:boolean;hintsEnabled?:boolean;onReplayTutorial?:()=>void;language?:Locale;missionRequest?:number;onMissionExit?:()=>void}) {
   const session = useRef<Session|null>(null);
@@ -184,9 +185,9 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     return()=>{routeGeneration.current++;if(routeAnimation.current!==null){cancelAnimationFrame(routeAnimation.current);routeAnimation.current=null;}};
   },[preview,routeLength]);
   useEffect(()=>{if(inspection||detailCard||drag)cancelRoute();},[inspection,detailCard,drag]);
-  function selectRoute(action:MidnightSyndicateAction,distance:number){
+  function selectRoute(distance:number){
     if(busy||blocked||lock.current)return;
-    if(preview===distance){if(routeReady){cancelRoute();void apply(action);}return;}
+    if(preview===distance){cancelRoute();return;}
     playMidnightSound("button");setPreview(distance);
   }
   function routeKey(event:ReactKeyboardEvent<HTMLElement>){
@@ -247,22 +248,26 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       <div className="ms-play-niche" data-ms-zone="play"><FrameCorners/>
       <section className="ms-exploration" data-ms-zone="exploration">
         <h3 ref={actionsHeading} tabIndex={-1} data-i18n-ignore><img className="ms-heading-skin" src={art("banners","exploration")} alt=""/><span>{tr("Exploration","Exploration")}</span></h3>
-        {preview!==null?<div className="ms-route-preview" data-i18n-ignore data-ready={routeReady} role="status"><div><strong>{tr("Trajet","Route")} +{preview} · {routeStep}/{preview}</strong><span>{tr("Destination","Destination")} : {destinationLabel}</span></div><button type="button" aria-label={tr("Annuler le trajet","Cancel route")} onClick={cancelRoute}>×</button></div>:hintsEnabled&&explorationActions.some(a=>a.type==="explore")?<p className="ms-route-tip" data-i18n-ignore>{tr("Choisissez un trajet, puis avancez.","Choose a route, then move.")}</p>:null}
+        {preview!==null?<div className="ms-route-preview" data-i18n-ignore data-ready={routeReady} role="status"><div><strong>{tr("Trajet","Route")} +{preview} · {routeStep}/{preview}</strong><span>{tr("Destination","Destination")} : {destinationLabel}</span></div><button type="button" aria-label={tr("Annuler le trajet","Cancel route")} onClick={cancelRoute}>×</button></div>:hintsEnabled&&explorationActions.some(a=>a.type==="explore")?<p className="ms-route-tip" data-i18n-ignore>{tr("Consultez le trajet ou avancez directement.","Preview the route or move directly.")}</p>:null}
         <div className="ms-top ms-decisions" key={movement} data-moved={movement>0}>{view.deck.slice(0,2).map(card=>{
           const item=visibleMidnightArt(card);
           const distance=typeof item?.value==="number"?item.value:null;
           const action=explorationActions.find(a=>a.type==="explore"&&a.distance===distance);
           const kind=item?.frame??"hidden";
+          const arrival=action&&distance!==null?view.deck[distance%view.deck.length]:undefined;
+          const arrivalArt=arrival?visibleMidnightArt(arrival):undefined;
+          const danger=arrivalArt?.frame==="burgundy";
+          const extraction=arrivalArt?.frame==="neutral";
           const movable=card.position===0&&canMark;
           const effect=kind==="green"?tr("Revenez ici par exploration.","Return here by exploring."):kind==="burgundy"?tr("Atterrir ici : défaite.","Landing here: defeat."):kind==="neutral"?tr("Arrivez ici avec 4 preuves.","Land here with 4 clues."):kind==="hidden"?tr("À découvrir","Unknown"):tr("Piste","Lead");
           return <article key={card.position} className="ms-decision" data-kind={kind} data-i18n-ignore>
-            <p className="ms-decision-position">{card.position===0?tr("Position actuelle","Current position"):tr("Piste suivante","Next lead")}</p>
+            <p className="ms-decision-position">{card.position===0?tr("Lieu actuel","Current location"):tr("Piste proposée","Proposed lead")}</p>
             {item?<button type="button" className={"ms-decision-identity ms-visible"+(movable?" ms-draggable":"")} aria-label={item[language]+(movable?" · "+markLabel:"")} aria-keyshortcuts={movable?"Shift+Enter":undefined} title={movable?markLabel:undefined} onClick={()=>inspectCard(card)} onPointerDown={movable?event=>beginDrag(event,card,{type:"mark-path"}):undefined} onKeyDown={event=>{if(movable&&event.shiftKey&&event.key==="Enter"){event.preventDefault();event.stopPropagation();if(!event.repeat)void apply({type:"mark-path"});}}}>
-              <strong className="ms-decision-medallion">{item.value}</strong>{movable?<span className="ms-transfer-indicator" aria-hidden="true">↕</span>:null}
+              {movable?<span className="ms-transfer-indicator" aria-hidden="true">↕</span>:null}
               <img className="ms-decision-art" src={art("cards",item.file)} alt="" draggable={false}/>
-            </button>:<div className="ms-decision-identity ms-hidden" aria-label={tr("Carte cachée","Hidden card")}><strong className="ms-decision-medallion">?</strong><img className="ms-decision-art ms-decision-back" src={art("cards","back")} alt="" draggable={false}/></div>}
-            <div className="ms-decision-copy"><strong>{item?item[language]:tr("Lieu inconnu","Unknown location")}</strong>{item?<p className="ms-narrative">{visibleMidnightNarrative(card,language)}</p>:null}</div>
-            {action&&distance!==null?<button type="button" className="ms-decision-action" data-action="explore" data-distance={distance} disabled={busy||blocked||!!drag} aria-pressed={preview===distance} aria-disabled={preview===distance&&!routeReady} onClick={()=>selectRoute(action,distance)}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{preview===distance?(routeReady?tr("Avancer +","Advance +"):tr("Trajet +","Route +")):tr("Voir trajet +","View route +")}{distance}</button>:<div className="ms-decision-effect"><strong>{kind==="green"?tr("Preuve repérée","Evidence spotted"):kind==="burgundy"?tr("Danger","Danger"):kind==="neutral"?tr("Exfiltration","Extraction"):null}</strong><span>{effect}</span></div>}
+            </button>:<div className="ms-decision-identity ms-hidden" aria-label={tr("Carte cachée","Hidden card")}><img className="ms-decision-art ms-decision-back" src={art("cards","back")} alt="" draggable={false}/></div>}
+            <div className="ms-decision-copy"><strong>{item?item[language]:tr("Lieu inconnu","Unknown location")}</strong><PanelIcon kind="divider"/>{item?<p className="ms-narrative">{visibleMidnightNarrative(card,language)}</p>:null}</div>
+            {action&&distance!==null?<div className="ms-panel-command"><div className="ms-destination-info" data-danger={danger?"true":undefined}><strong><PanelIcon kind="pin"/>{tr("Avancer de ","Advance ")}{distance}{tr(distance===1?" case":" cases",distance===1?" space":" spaces")}</strong><span>{tr("Prochaine destination : ","Next destination: ")}<b className={danger?"ms-danger-name":""}>{danger?<PanelIcon kind="warning"/>:null}{arrivalArt?arrivalArt[language]:tr("inconnue","unknown")}</b></span>{extraction?<small>{tr("4 preuves nécessaires","4 pieces of evidence required")}</small>:null}</div><div className="ms-panel-buttons"><button type="button" className="ms-route-action" data-distance={distance} disabled={busy||blocked||!!drag} aria-pressed={preview===distance} onClick={()=>selectRoute(distance)}><PanelIcon kind="search"/><span>{tr("Voir le trajet","View route")}</span></button><button type="button" className="ms-decision-action" data-action="explore" data-distance={distance} disabled={busy||blocked||!!drag} onClick={()=>void apply(action)}><PanelIcon kind="car"/><span>{tr("Avancer +","Advance +")}{distance}</span></button></div></div>:<div className="ms-decision-effect"><strong>{kind==="green"?tr("Preuve repérée","Evidence spotted"):kind==="burgundy"?tr("Danger","Danger"):kind==="neutral"?tr("Exfiltration","Extraction"):null}</strong><span>{effect}</span></div>}
           </article>;
         })}</div>
         {explorationActions.some(a=>a.type==="look-around")?<div className="ms-actions"><button type="button" data-action="look-around" className="secondary-action" disabled={busy||blocked||!!drag} onClick={()=>void apply({type:"look-around"})}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Observer","Observe")}</button></div>:null}

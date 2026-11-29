@@ -244,12 +244,12 @@ export const midnightManualPages = [
     "chapter": 5,
     "fr": {
       "title": "Inspecter sans agir",
-      "body": "Ouvrez Parcours pour consulter les positions et les cartes visibles ; ouvrez Pistes pour les lieux visités et Preuves pour les pièces à conviction. Touchez une carte visible pour ses détails. L’inspection ne consomme aucun tour et ne révèle rien de caché. Sélectionnez un trajet pour voir les étapes, puis avancez avec le même bouton. Annuler revient au départ sans jouer.",
+      "body": "Ouvrez Parcours pour consulter les positions et les cartes visibles ; ouvrez Pistes pour les lieux visités et Preuves pour les pièces à conviction. Touchez une carte visible pour ses détails. L’inspection ne consomme aucun tour et ne révèle rien de caché. Utilisez Voir le trajet pour visualiser les étapes, ou Avancer pour jouer directement. Annuler revient au départ sans jouer.",
       "tip": "Comptez les positions avant de choisir."
     },
     "en": {
       "title": "Inspect without acting",
-      "body": "Open Route to inspect positions and revealed cards; open Leads for visited locations and Evidence for collected evidence. Tap a revealed card for details. Inspection uses no turn and reveals nothing hidden. Select a route to see its steps, then move using the same button. Cancel returns to the start without playing.",
+      "body": "Open Route to inspect positions and revealed cards; open Leads for visited locations and Evidence for collected evidence. Tap a revealed card for details. Inspection uses no turn and reveals nothing hidden. Use View route to preview the steps, or Advance to move directly. Cancel returns to the start without playing.",
       "tip": "Count positions before choosing."
     },
     "cards": []

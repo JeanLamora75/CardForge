@@ -555,7 +555,6 @@ async function journey(locale,mobile){
          if(originalViewport)await page.setViewportSize(originalViewport);
         const msAction=page.locator(game.actions).first();
         await interact(page,msAction,mobile);
-        if(await page.locator('.ms-route-preview').count()){await page.locator('.ms-route-preview[data-ready=true]').waitFor();await interact(page,page.locator('.ms-decision-action[aria-pressed=true]').first(),mobile);}
         await waitSavedChanged(page,game.id,before);
         assert.equal(await page.locator('.ms-confirm-overlay').count(),0,'ordinary actions must not request confirmation');
       }else if(game.confirm){
@@ -711,11 +710,13 @@ async function journey(locale,mobile){
         await page.reload();await page.locator('.ms-decision-action').first().waitFor();
         assert.equal(await page.locator('.ms-route').evaluate(n=>n.scrollTop),0,'resume must show current position');
         assert.equal(await page.locator('.ms-decision-action').count(),2);
+        assert.equal(await page.locator('.ms-route-action').count(),2);
+        assert.equal(await page.locator('.ms-decision-medallion').count(),0);
         assert.deepEqual(await page.locator('.ms-decision-action').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.distance))),[2,3]);
         assert.equal(await page.locator('.ms-actions [data-action="look-around"]').count(),0);
         for(const [width,height] of [[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]]){
           await page.setViewportSize({width,height});
-          await interact(page,page.locator('.ms-decision-action').first(),mobile);
+          await interact(page,page.locator('.ms-route-action').first(),mobile);
           await page.locator('.ms-route-preview[data-ready=true]').waitFor();
           assert.deepEqual(await readSaved(page,game.id),fixture,'preview cannot mutate save');
           assert.equal(await page.locator('.ms-route-stop.ms-destination').getAttribute('data-route-position'),'2');
