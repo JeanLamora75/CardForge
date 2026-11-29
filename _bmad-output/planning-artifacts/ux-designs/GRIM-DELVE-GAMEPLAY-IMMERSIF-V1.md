@@ -1,0 +1,9 @@
+# Grim Delve — Gameplay immersif V1
+GD-FLOW-01 à 38 validées par le porteur. Publication directe main autorisée, sans uv.
+- 01–10 : effets de distribution initiale, poses, impact, disparition, révélation, compteur et sceau de colonne. CSS avec ressources existantes ; pas de cinématique d'entrée indépendante. Impact ~450 ms puis révélation ~450 ms ; animation du déclencheur non séparée.
+- 11–15 : auto-clôture uniquement si état en cours, main vide et end-hand seule action légale du moteur ; toute reprise/déplacement légal conserve le choix. Même dispatch persistant ou tutoriel, verrou anti-doubles actions ; tentative automatique unique par état, reprise manuelle si échec. Aucun changement moteur.
+- 16–20 : instructions issues des actions légales, aide de cartes jouables conditionnée aux préférences, défausses (y compris main entière) sans confirmation sous 6 dégâts ; seuil 6/7 confirmé. Aucun choix de défausse automatique.
+- 21–30 : ambiance graduée par dégâts, effets CSS, audio existant, animation du bilan, messages de performance existants. Respect mouvement réduit et paramètres audio. Synchronisation précise des effets à vérifier en navigateur.
+- 31–35 : composant partagé Jouer/Apprendre, DnD conservé, sauvegardes et règles inchangées, textes ajoutés bilingues, aucun asset externe. Pas de promesse de recette offline ou FR/EN exhaustive sans test.
+- 36 : revue statique Mary du moteur (getLegalActions permet take-back/move-power pour poses de main courante ; end-hand seulement main vide). 37 : tests unitaires ajoutés contre moteur, exécution à confirmer ; E2E historiques à adapter aux clôtures automatiques, recette 8 résolutions, sons, animations, sauvegarde et non-régression à effectuer. 38 : présent document.
+Statut : code publié, recette non confirmée. CF-QUAL-01 à 32 applicables sans blocage de publication ; aucun uv.
