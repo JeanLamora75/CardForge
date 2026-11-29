@@ -73,3 +73,7 @@ html[data-motion=off] .gds-torchlight{animation:none!important}
 .gds-relic .gds-altar dd{font-size:clamp(12px,5cqw,23px)}.gds-relic.won img{animation:none!important}
 @media(orientation:landscape){.gds-content{grid-template-rows:minmax(0,1fr) minmax(0,1.2fr);padding:0 10px 4px;gap:5px}}
 @media(max-height:640px) and (orientation:portrait){.gds-content{gap:4px;padding-bottom:5px}.gds-tablet-copy{height:70%}.gds-total strong{line-height:.9}}
+
+/* GD-STAT-81–82: readable counters without changing altar geometry. */
+.gds-relic .gds-altar dd{font-weight:700;line-height:1;font-size:clamp(15px,17cqw,23px)}
+@media(max-height:640px){.gds-altar{padding-block:4px;gap:1px}}
