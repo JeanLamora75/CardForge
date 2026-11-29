@@ -1,0 +1,16 @@
+[
+  {
+    "path": "public/assets/manual/midnight-syndicate/dossier-paper.png",
+    "width": 1080,
+    "height": 1440,
+    "mode": "RGB",
+    "sha256": "516230789bd0bc4d7740acd32f59f89a1da2005e3c8825aefca06af0405722c6"
+  },
+  {
+    "path": "public/assets/manual/midnight-syndicate/dossier-cover-folder.png",
+    "width": 1080,
+    "height": 1440,
+    "mode": "RGBA",
+    "sha256": "b915a30f3ff0c4113e0b0693449a89b61c6eaf07d27688984804d5bed1bc9624"
+  }
+]

@@ -1,0 +1,54 @@
+{
+  "status": "technical_decode_passed_listening_pending",
+  "method": "original procedural synthesis, no samples",
+  "files": [
+    {
+      "id": "GD-SND-01",
+      "path": "public/assets/audio/grim-delve/music/menu.ogg",
+      "duration": 60.0,
+      "bytes": 241672,
+      "sha256": "539269bab6aad231a9001e9fec7c2e3dadda4f4e66032eb9e0681747465c8f66",
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "vorbis",
+      "peak_dbfs": -4.431033611297607,
+      "boundary_delta": 0.015591535717248917
+    },
+    {
+      "id": "GD-SND-02",
+      "path": "public/assets/audio/grim-delve/music/gameplay.ogg",
+      "duration": 90.0,
+      "bytes": 390373,
+      "sha256": "09dc6b82ef8ce1bf97f63330681574278f6e84b0e95642a6fde6d805b0ea7d16",
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "vorbis",
+      "peak_dbfs": -4.803711414337158,
+      "boundary_delta": 0.00473494827747345
+    },
+    {
+      "id": "GD-SND-03",
+      "path": "public/assets/audio/grim-delve/ambience/dungeon.ogg",
+      "duration": 30.0,
+      "bytes": 184915,
+      "sha256": "429420c96ade990bffeec3c9c2bc51c93adc30d5fc23ea26b28b8f7212a38c59",
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "vorbis",
+      "peak_dbfs": -10.517735481262207,
+      "boundary_delta": 0.01984279975295067
+    },
+    {
+      "id": "GD-SND-04",
+      "path": "public/assets/audio/grim-delve/ambience/grimoire.ogg",
+      "duration": 45.0,
+      "bytes": 443485,
+      "sha256": "11720ec2b930d43c587506ba0db5c3afd195a6f1004f71e768e96deeaa10af47",
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "vorbis",
+      "peak_dbfs": -10.46401596069336,
+      "boundary_delta": 0.010537363588809967
+    }
+  ]
+}

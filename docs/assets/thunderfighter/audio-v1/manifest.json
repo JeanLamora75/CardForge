@@ -1,0 +1,202 @@
+[
+  {
+    "path": "public/assets/audio/thunderfighter/ambience/command-deck.wav",
+    "duration": 23.5,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.23999,
+    "rms": 0.10449,
+    "seam": 0.0,
+    "sha256": "26a50d61e9c101b817fd85831e83c54606bc448c45ddbe6ee319972035e20379"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/ambience/space-watch.wav",
+    "duration": 23.5,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.23999,
+    "rms": 0.03702,
+    "seam": 0.0,
+    "sha256": "50a0bcae66f6a5fd5b34b38f2164b3f0400a62ffcb3080e4c4d498fee5f44220"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/music/defeat.wav",
+    "duration": 15.0,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.78998,
+    "rms": 0.21125,
+    "seam": 0.0,
+    "sha256": "b6b90826fce3b6dbc0f1a25a3d3d89af19d9ed61d71c62e144a62814023b84bb"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/music/gameplay.wav",
+    "duration": 120.0,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.78998,
+    "rms": 0.17767,
+    "seam": 0.0,
+    "sha256": "c3e0ebd8eca38679f0ea404e2c563ec44652285a15603e630c0cb4e8f19aa343"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/music/menu.wav",
+    "duration": 90.0,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.78998,
+    "rms": 0.1984,
+    "seam": 0.0,
+    "sha256": "909c47bc062479f003a23d89509f6529f9e6bfc55612587f7eb9748ccc440a94"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/music/victory.wav",
+    "duration": 15.0,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.78998,
+    "rms": 0.20642,
+    "seam": 0.0,
+    "sha256": "43d3b321398e2010c149f30ff0cafc3e46ec63a5ff07f8132793f0ec9736f810"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/cards/deploy.wav",
+    "duration": 0.27,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.09794,
+    "seam": 0.0,
+    "sha256": "96e47bf90a0eb41c7ff1a735a8bbea68e038488f51e3ac5b210a51d9898d433b"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/cards/radar.wav",
+    "duration": 0.65,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.15361,
+    "seam": 0.0,
+    "sha256": "cf8d1454da4b69eeb38c869b69164ac1c85ad1082d235f6c4219b846047f669a"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/alpha.wav",
+    "duration": 0.8,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.22118,
+    "seam": 0.0,
+    "sha256": "0f04d8cdc8fe94ffca4a1a4bddc52178f431ea4a9c664d461594f8877004b17a"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/armor.wav",
+    "duration": 0.8,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.25141,
+    "seam": 0.0,
+    "sha256": "f03ee7e7ddadad8daf079f13c4abcd9c12670739b8d0a962ba2b86ddb488f99c"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/dissipate.wav",
+    "duration": 0.55,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.0642,
+    "seam": 0.0,
+    "sha256": "a07da4a32208cab84d12255b35e1c62067021cb4949b0799697870cfa603e676"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/impact.wav",
+    "duration": 0.38,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.10515,
+    "seam": 0.0,
+    "sha256": "0b7005c97a6e8c9c97e832d91c4c414a341a8d67675eec72f32ed25bc5c638ff"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/laser.wav",
+    "duration": 0.4,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.10467,
+    "seam": 0.0,
+    "sha256": "c1275fef1e9e2d08b5876b937c5f679fe8f38dadff05c875d7d8647be0f587c5"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/lock.wav",
+    "duration": 0.22,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.14977,
+    "seam": 0.0,
+    "sha256": "b7b4ec6dfff0d75865370579c2de069500daee8f109f50e079e62ce4088db282"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/neutralize.wav",
+    "duration": 0.85,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.06833,
+    "seam": 0.0,
+    "sha256": "fa942a79c679b2aa0fdd950f972916ab6e975a55490b9d3b1a451b25f3f82516"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/combat/singularity.wav",
+    "duration": 0.95,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.20368,
+    "seam": 0.0,
+    "sha256": "8e7868b8f2872980821f4e13faf50eb0153766268828b6ea8a2f341e627d8bb1"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/interface/activation.wav",
+    "duration": 0.85,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.26064,
+    "seam": 0.0,
+    "sha256": "20065f9bee7da3f3a118cf81ecf149d15a3ced3c72cd294ae502b8e867a86ffb"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/interface/alert.wav",
+    "duration": 0.62,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.12476,
+    "seam": 0.0,
+    "sha256": "6550f07de0686fba381661b589a589c5dc0bf70e1c016f3eb627f2c7ed056c22"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/interface/button.wav",
+    "duration": 0.16,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.15725,
+    "seam": 0.0,
+    "sha256": "713ebecbde003f1014cb1f42325b081bb7af7ffc21654071071e47d9928bcc10"
+  },
+  {
+    "path": "public/assets/audio/thunderfighter/sfx/interface/undo.wav",
+    "duration": 0.65,
+    "rate": 44100,
+    "channels": 1,
+    "peak": 0.59998,
+    "rms": 0.29058,
+    "seam": 0.0,
+    "sha256": "371e8d6d83db40d6f810ae8c8a75396c72cfdf3ff52d20fb269576ea70028327"
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "path": "public/assets/audio/midnight-syndicate/music/menu.wav",
+    "duration_seconds": 60,
+    "channels": 2,
+    "sample_rate": 44100,
+    "bits": 16,
+    "loop": true,
+    "peak_dbfs": -2.8499999046325684,
+    "rms_dbfs": -18.209999084472656,
+    "dc": 9.550266133473428e-10,
+    "seam_delta": 0.00021448067855089903,
+    "sha256": "88f8073689172a669a970887d4ddb5dceccef5bd8c0a2bf5ffca55e787381471",
+    "bytes": 10584044,
+    "id": "MS-SND-01"
+  },
+  {
+    "path": "public/assets/audio/midnight-syndicate/music/gameplay.wav",
+    "duration_seconds": 90,
+    "channels": 2,
+    "sample_rate": 44100,
+    "bits": 16,
+    "loop": true,
+    "peak_dbfs": -2.8499999046325684,
+    "rms_dbfs": -18.399999618530273,
+    "dc": 9.365909159342323e-10,
+    "seam_delta": 0.0001008189283311367,
+    "sha256": "509704727a942631ebacad5f46d19ba9d95b2933a6f470491b7db4b31eeea723",
+    "bytes": 15876044,
+    "id": "MS-SND-02"
+  },
+  {
+    "path": "public/assets/audio/midnight-syndicate/music/victory.wav",
+    "duration_seconds": 8,
+    "channels": 2,
+    "sample_rate": 44100,
+    "bits": 16,
+    "loop": false,
+    "peak_dbfs": -2.8499999046325684,
+    "rms_dbfs": -19.1299991607666,
+    "dc": 4.785890017622307e-10,
+    "seam_delta": null,
+    "sha256": "250a327b09bfa46c4cee63ce1198dcd72d02682129b82e9b73f2422de6b8e148",
+    "bytes": 1411244,
+    "id": "MS-SND-03"
+  },
+  {
+    "path": "public/assets/audio/midnight-syndicate/music/defeat.wav",
+    "duration_seconds": 8,
+    "channels": 2,
+    "sample_rate": 44100,
+    "bits": 16,
+    "loop": false,
+    "peak_dbfs": -2.8499999046325684,
+    "rms_dbfs": -18.719999313354492,
+    "dc": 2.598939286002633e-09,
+    "seam_delta": null,
+    "sha256": "69db9e4cf08524959f3859a19a255ffbbc3d57b20687eed6bb03a55122e2c68d",
+    "bytes": 1411244,
+    "id": "MS-SND-04"
+  }
+]

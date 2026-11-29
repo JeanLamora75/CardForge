@@ -1,0 +1,72 @@
+[
+  {
+    "id": "GD-STAT-ART-01",
+    "path": "public/assets/statistics/grim-delve/sanctuary.png",
+    "width": 1024,
+    "height": 1792,
+    "mode": "RGB",
+    "sha256": "16352c3597941a4dd5fbd775223b135b290916db64d9dbee587fbaa6f1a3d5d1",
+    "bytes": 2594296,
+    "usage": "Décor"
+  },
+  {
+    "id": "GD-STAT-ART-02",
+    "path": "public/assets/statistics/grim-delve/stone-tablet.png",
+    "width": 768,
+    "height": 512,
+    "mode": "RGBA",
+    "sha256": "626a127b64a3fb62c56adf3dda77862610c8194fdf9540eae2bbe397d51f7238",
+    "bytes": 573009,
+    "usage": "Stèle"
+  },
+  {
+    "id": "GD-STAT-ART-03",
+    "path": "public/assets/statistics/grim-delve/victory-chalice.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "sha256": "f39e0ccc8a4b931a4eeecaf3895fbc2bd3714df151dcf9dfbfcb2851ca9578b7",
+    "bytes": 287825,
+    "usage": "Victoires"
+  },
+  {
+    "id": "GD-STAT-ART-04",
+    "path": "public/assets/statistics/grim-delve/defeat-skull.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "sha256": "c28066a17d14d16e18d1258279dc8032d4cbb8a367e8659c982f6a57c6a91755",
+    "bytes": 364587,
+    "usage": "Défaites"
+  },
+  {
+    "id": "GD-STAT-ART-05",
+    "path": "public/assets/statistics/grim-delve/abandoned-shield.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA",
+    "sha256": "36fb9e97625b021e2183bdf2aaaa029f267dc38cf6d8beacf99fff65662606a3",
+    "bytes": 338427,
+    "usage": "Abandons"
+  },
+  {
+    "id": "GD-STAT-ART-06",
+    "path": "public/assets/statistics/grim-delve/magic-crystal.png",
+    "width": 512,
+    "height": 768,
+    "mode": "RGBA",
+    "sha256": "a81a3daca84914368f99a5a5d38a571c934d748dc8791f7a0d6cf6287ba2f50a",
+    "bytes": 364053,
+    "usage": "Cristal neutre"
+  },
+  {
+    "id": "GD-STAT-ART-07",
+    "path": "public/assets/statistics/grim-delve/crystal-pedestal.png",
+    "width": 512,
+    "height": 256,
+    "mode": "RGBA",
+    "sha256": "4ac1ffa1b807a5e5b1841cce13a5158df8809a2a7827a1b4cd30309f6a682dda",
+    "bytes": 92792,
+    "usage": "Socle"
+  }
+]

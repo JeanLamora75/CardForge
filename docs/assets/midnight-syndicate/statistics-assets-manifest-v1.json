@@ -1,0 +1,16 @@
+[
+  {
+    "path": "public/assets/statistics/midnight-syndicate/newspaper-paper.png",
+    "width": 1080,
+    "height": 1440,
+    "mode": "RGB",
+    "sha256": "0adb14797cc8c050e95e5e6a9c78f3b06fb1a6aa431fb4e5fada568ebef5faf5"
+  },
+  {
+    "path": "public/assets/statistics/midnight-syndicate/detective-photo.png",
+    "width": 1200,
+    "height": 900,
+    "mode": "RGB",
+    "sha256": "d1fb0230a262f8d3e327a3fa2552af273e0f73645bc4d392cb3287c102318f42"
+  }
+]

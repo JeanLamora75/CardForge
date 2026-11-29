@@ -1,0 +1,42 @@
+[
+  {
+    "file": "public/assets/audio/thunderfighter/music/menu.wav",
+    "duration": 90.0,
+    "channels": 2,
+    "sample_rate": 44100,
+    "peak_dbfs": -2.05,
+    "rms_dbfs": -14.05,
+    "boundary_delta": 0.0,
+    "sha256": "909c47bc062479f003a23d89509f6529f9e6bfc55612587f7eb9748ccc440a94"
+  },
+  {
+    "file": "public/assets/audio/thunderfighter/music/gameplay.wav",
+    "duration": 120.0,
+    "channels": 2,
+    "sample_rate": 44100,
+    "peak_dbfs": -2.05,
+    "rms_dbfs": -15.01,
+    "boundary_delta": 0.0,
+    "sha256": "c3e0ebd8eca38679f0ea404e2c563ec44652285a15603e630c0cb4e8f19aa343"
+  },
+  {
+    "file": "public/assets/audio/thunderfighter/music/victory.wav",
+    "duration": 15.0,
+    "channels": 2,
+    "sample_rate": 44100,
+    "peak_dbfs": -2.05,
+    "rms_dbfs": -13.7,
+    "boundary_delta": 0.0,
+    "sha256": "43d3b321398e2010c149f30ff0cafc3e46ec63a5ff07f8132793f0ec9736f810"
+  },
+  {
+    "file": "public/assets/audio/thunderfighter/music/defeat.wav",
+    "duration": 15.0,
+    "channels": 2,
+    "sample_rate": 44100,
+    "peak_dbfs": -2.05,
+    "rms_dbfs": -13.5,
+    "boundary_delta": 0.0,
+    "sha256": "b6b90826fce3b6dbc0f1a25a3d3d89af19d9ed61d71c62e144a62814023b84bb"
+  }
+]
