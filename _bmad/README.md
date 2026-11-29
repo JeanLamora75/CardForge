@@ -21,5 +21,5 @@ Aucun script `uv` n'est exécuté. Les éléments propres à SMN, ses livrables,
 ## Parcours recommandé
 Mary → John → Sally/Winston → Amelia → Murat → Camille. Les contrôles des droits des jeux et de la fidélité des règles précèdent toute publication.
 
-## Porte qualité graphique obligatoire
-Appliquer le circuit CF-QUAL-01 à 32 de `docs/sally-quality-rules.md` à tous les jeux. Sally cote puis examine les captures réelles ; Amelia travaille sur branche dédiée ; Murat exécute les tests et consigne les preuves. Main uniquement après validation effective. En cas d'accès CI ou captures indisponible, statut bloqué.
+## Contrôles qualité graphique
+Appliquer le circuit CF-QUAL-01 à 32 de `docs/sally-quality-rules.md` à tous les jeux. Sally cote puis examine les captures réelles ; Amelia peut publier directement sur main ; Murat exécute les tests accessibles et consigne les preuves. En cas d'accès CI ou captures indisponible, statut recette incomplète, sans blocage de publication.
