@@ -103,6 +103,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
   const [effect,setEffect]=useState<{kind:string;serial:number;shots:ThunderShot[];action:ThunderfighterAction["type"]}|null>(null);
   useEffect(()=>{if(!effect)return;const timer=setTimeout(()=>setEffect(null),700);return()=>clearTimeout(timer);},[effect]);
   const effectSerial=useRef(0);
+  useEffect(()=>()=>resetThunderEffects(),[]);
   const committing=useRef(false);
   const actionTrigger=useRef<HTMLElement|null>(null);
   const confirmButton=useRef<HTMLButtonElement>(null);
@@ -187,7 +188,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
     try {
       const restored=await session.current.undo();
       if(restored.accepted){
-        resetThunderEffects();playThunderSound("undo");setState(restored.state);setLegal(session.current.getLegalActions());setEffect(null);
+        resetThunderEffects();playThunderSound("undo");setState(restored.state);setLegal(session.current.getLegalActions());setEffect({kind:"undo",action:"place-number",serial:++effectSerial.current,shots:[]});
         setUndoNotice(true);setNotice(en?"Tactical formation restored.":"Dispositif tactique restauré.");
       }
     }catch(error){setNotice(storageRecoveryMessage(error,"write"));}
@@ -237,7 +238,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
         setEffect({kind:effectKind,action:action.type,serial:++effectSerial.current,shots:analysis});
         const cues=thunderActionCues(action,state,result.state,analysis);
         if(autoDraw)cues.push({key:"radar",delay:100,factor:.7});
-        if(nextResult.outcome==="win"||nextResult.outcome==="loss"){finishThunderMission(nextResult.outcome);}else playThunderCues(cues);
+        if(nextResult.outcome==="win"||nextResult.outcome==="loss"){finishThunderMission(nextResult.outcome,cues);}else playThunderCues(cues);
         setNotice(nextResult.outcome === "win" ? `Victoire ! Score : ${nextResult.officialScore}.` :
           nextResult.outcome === "loss" ? `Défaite : ${nextResult.reason === "armor" ? "armure excessive" : "impasse"}.` :
           shots.length ? `${shots.length > 1 ? "Double tir" : "Tir"} : ${shots.map(labelOf).join(" et ")}.` :
@@ -397,7 +398,7 @@ export default function ThunderfighterBoard({ tutorial = false, hintsEnabled = t
       </section>
       <div className="thunder-action-zone tf-console-hero tf-console-v33 tf-console-v34 tf-console-v35" data-console-tone={transmissionTone} data-console-phase={selection?"confirm":special?"special":state.phase==="searching"?"search":state.pendingNumeric||state.pendingFigures.length?"place":"draw"}>
 <div className="tf-console-heading" data-i18n-ignore><strong>{en?"TACTICAL COMMAND":"COMMANDEMENT TACTIQUE"}</strong><span className="tf-console-signal">{tutorial?<span className="tf-training-guide">{en?"Training · no save":"Entraînement · sans sauvegarde"}</span>:transmissionTone==="special"?(en?"ENGAGED":"ACTIF"):transmissionTone==="alert"?(en?"ALERT":"ALERTE"):(en?"ONLINE":"OPÉRATIONNEL")}</span></div>
-<div className="tf-current-card tf-hero-card" data-i18n-ignore>      {state.pendingFigures[0] ? <div className="tf-pending-card tf-drag-source" {...dragHandlers(state.pendingFigures[0],null)}>{renderCard(state.pendingFigures[0])}<div className="tf-action-copy"><p className="thunder-pending" data-i18n-ignore><strong>{thunderCardLabel(state.pendingFigures[0],language)}</strong>. {placement?.mode === "rescue" ? (en?"Choose a free sector.":"Choisissez un secteur disponible.") : ""}{initialDeployment?<small className="tf-deploy-progress"> · {en?"Deployment":"Déploiement"} {deployed+1}/{deployed+state.pendingFigures.length}</small>:null}</p></div></div> : null}
+<div className="tf-current-card tf-hero-card" data-reveal={effect?.kind==="radar"} data-i18n-ignore>      {state.pendingFigures[0] ? <div className="tf-pending-card tf-drag-source" {...dragHandlers(state.pendingFigures[0],null)}>{renderCard(state.pendingFigures[0])}<div className="tf-action-copy"><p className="thunder-pending" data-i18n-ignore><strong>{thunderCardLabel(state.pendingFigures[0],language)}</strong>. {placement?.mode === "rescue" ? (en?"Choose a free sector.":"Choisissez un secteur disponible.") : ""}{initialDeployment?<small className="tf-deploy-progress"> · {en?"Deployment":"Déploiement"} {deployed+1}/{deployed+state.pendingFigures.length}</small>:null}</p></div></div> : null}
       {state.pendingNumeric ? <div className="tf-pending-card tf-drag-source" {...dragHandlers(state.pendingNumeric,null)}>{renderCard(state.pendingNumeric)}<div className="tf-action-copy"><p className="thunder-pending" data-i18n-ignore><strong>{thunderCardLabel(state.pendingNumeric,language)}</strong>.</p></div></div> : null}
 {!state.pendingNumeric&&!state.pendingFigures.length?<button type="button" className="tf-idle-transmission tf-scanner" data-i18n-ignore disabled={busy||!scannerAction||!!selection||!!targetChoice||!!special} onClick={()=>{if(scannerAction)choose(scannerAction);}} aria-label={scannerAction?scannerLabel:(en?"Awaiting orders":"En attente d’ordres")}>
 <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#418f83">{[12,24,36,46].map(radius=><circle key={radius} cx="50" cy="50" r={radius}/>)}<path d="M4 50H96M50 4V96" strokeDasharray="2 3"/></g><g className="tf-scanner-sweep"><path d="M50 50L4 50A46 46 0 0 1 50 4Z" fill="#68ffbe" opacity=".17"/><path d="M50 50V4" stroke="#8affc8" strokeWidth="2"/></g><circle cx="50" cy="50" r="2" fill="#aaffd8"/></svg><strong>{scannerAction?scannerLabel:(en?"RADAR STANDBY":"RADAR EN VEILLE")}</strong></button>:null}
