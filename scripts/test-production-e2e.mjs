@@ -1015,7 +1015,16 @@ async function journey(locale,mobile){
         await selectAction();await interact(offline,tf.locator('.thunder-confirm .primary-action'),mobile);
         const after=await waitSavedChanged(offline,'gridcannon',fixture);
         if(scenario==='extract'){assert.deepEqual(after.state.grid[0],[]);assert.ok(after.state.spentSpecials.includes('clubs-1'));}
-        if(scenario==='reassign'){assert.deepEqual(after.state.grid[8],[]);assert.equal(after.state.grid[0].at(-1),'hearts-10');assert.ok(after.state.spentSpecials.includes('joker-1'));}
+        if(scenario==='reassign'){assert.deepEqual(after.state.grid[8],[]);assert.equal(after.state.grid[0].at(-1),'hearts-10');assert.ok(after.state.spentSpecials.includes('joker-1'));
+          await tf.locator('[data-singularity-transfer]').first().waitFor({state:'hidden'});
+          await tf.locator('.thunder-pile[data-tf-index="0"] .tf-tactical[data-card-id="hearts-10"]').waitFor();
+          await interact(offline,tf.locator('.tf-critical-cancel'),mobile);
+          await tf.locator('.thunder-pile[data-tf-index="8"] .tf-tactical[data-card-id="hearts-10"]').waitFor();
+          assert.deepEqual((await readSaved(offline,'gridcannon')).state,fixture.state);
+          await selectAction();await interact(offline,tf.locator('.thunder-confirm .primary-action'),mobile);
+          await tf.locator('.thunder-pile[data-tf-index="0"] .tf-tactical[data-card-id="hearts-10"]').waitFor();
+          assert.deepEqual((await readSaved(offline,'gridcannon')).state,after.state);
+        }
         if(scenario==='armor')assert.deepEqual(after.state.armorCards,[{figureId:enemy,cardId:'spades-2'}]);
         if(scenario==='search')assert.deepEqual(after.state.searchBuffer,['clubs-2']);
         if(scenario==='replacement')assert.equal(after.state.phase,'replacement-draw');
