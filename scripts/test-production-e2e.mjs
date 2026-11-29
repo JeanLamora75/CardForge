@@ -1021,6 +1021,34 @@ async function journey(locale,mobile){
         if(scenario==='replacement')assert.equal(after.state.phase,'replacement-draw');
         await offline.reload();await tf.locator('.thunder-battlefield[data-ready=true]').waitFor();assert.deepEqual(await readSaved(offline,'gridcannon'),after);
       }
+      // A saturated grid without tactical equipment must still allow withdrawal.
+      {
+        const grid=Array.from({length:9},(_,i)=>['hearts-'+(i+2)]);
+        grid[0]=['diamonds-10'];
+        const figureSlots=Array(12).fill(null);figureSlots[0]='spades-11';
+        const pendingNumeric='spades-2',used=new Set([...grid.flat(),figureSlots[0],pendingNumeric]);
+        const fixture={...tfSave,sessionId:tfSave.sessionId+'-mission-withdrawal',state:{...tfSave.state,phase:'playing',outcome:'in-progress',grid,figureSlots,pendingNumeric,pendingFigures:[],defeatedFigures:[],drawPile:ids.filter(id=>!used.has(id)),specialReserve:[],spentSpecials:[],armorCards:[],lastShot:[],searchBuffer:[],placingFromSearch:false,replacementSlot:null,replacementUsed:false,victoryScore:null,lossReason:null}};
+        await offline.evaluate(async fixture=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('cardforge',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{await new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').put(fixture);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}},fixture);
+        await offline.reload();await tf.locator('.thunder-battlefield[data-ready=true]').waitFor();
+        const menu=offline.locator('.tf-header-back'),dialog=offline.locator('.tf-mission-dialog');
+        const stats=()=>offline.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('cardforge',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{return await new Promise((resolve,reject)=>{const r=db.transaction('statistics','readonly').objectStore('statistics').get('gridcannon');r.onsuccess=()=>resolve(r.result??{played:0,won:0,lost:0,abandoned:0});r.onerror=()=>reject(r.error);});}finally{db.close();}});
+        const before=await stats();
+        assert.equal(await tf.locator('[data-equipment-status="ready"]').count(),0);
+        await interact(offline,menu,mobile);await dialog.waitFor({state:'visible'});
+        await interact(offline,dialog.getByRole('button',{name:/^Abandonner la mission$|^Abandon mission$/}),mobile);
+        await interact(offline,dialog.getByRole('button',{name:/^Annuler$|^Cancel$/}),mobile);
+        assert.deepEqual(await readSaved(offline,'gridcannon'),fixture);
+        await interact(offline,dialog.getByRole('button',{name:/^Reprendre la mission$|^Resume mission$/}),mobile);
+        await dialog.waitFor({state:'hidden'});
+        await interact(offline,menu,mobile);await dialog.waitFor({state:'visible'});
+        await interact(offline,dialog.getByRole('button',{name:/^Abandonner la mission$|^Abandon mission$/}),mobile);
+        await interact(offline,dialog.getByRole('button',{name:/^Confirmer l’abandon$|^Confirm abandonment$/}),mobile);
+        await offline.locator('.tf-ending').waitFor();
+        const result=await readSaved(offline,'gridcannon');assert.equal(result.state.outcome,'abandoned');
+        assert.deepEqual(result.state,{...fixture.state,outcome:'abandoned'});
+        const after=await stats();assert.equal(after.abandoned,before.abandoned+1);assert.equal(after.lost,before.lost);assert.equal(after.won,before.won);
+        await offline.reload();await offline.locator('.tf-ending').waitFor();assert.deepEqual(await stats(),after);
+      }
       await offline.goto(HOST+'#game/regicide/board');
       await offline.locator('.ldt-resumed').waitFor();
       assert.deepEqual(await readSaved(offline,'regicide'),saved.regicide);
