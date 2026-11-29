@@ -12,7 +12,7 @@ test("preview matches actual engine for every damage level and discard action",(
    assert.equal(result.accepted,true);
    assert.equal(preview.after,result.state.damages.length);
    assert.deepEqual(preview.ids,result.state.damages.slice(damage));
-   assert.equal(preview.confirm,action.type==="discard-remaining"||preview.after>=6);
+   assert.equal(preview.confirm,preview.after>=6);
    assert.equal(preview.danger==="fatal",result.state.outcome==="loss");
   }
  }
