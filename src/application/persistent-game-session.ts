@@ -104,8 +104,8 @@ function createPersistentSession<State, Action, Setup>(
     canUndo: () => previous !== null && engine.getOutcome(current) === 'in-progress',
     abandon() {
       const run=async ():Promise<TransitionResult<State>>=>{
-        if(saved.gameId!=='gridcannon'||engine.getOutcome(current)!=='in-progress')return {accepted:false,state:structuredClone(current),reason:'No active mission'};
-        const candidate={...structuredClone(current),outcome:'abandoned'} as State;
+        if(!['gridcannon','clear-the-dungeon'].includes(saved.gameId)||engine.getOutcome(current)!=='in-progress')return {accepted:false,state:structuredClone(current),reason:'No active mission'};
+        const candidate={...structuredClone(current),outcome:'abandoned',...(saved.gameId==='clear-the-dungeon'?{phase:'finished',endReason:null,victoryScore:null}:{})} as State;
         assertValid(engine,candidate);
         status='saving';
         try {
