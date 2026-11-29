@@ -1328,8 +1328,9 @@ async function midnightStatisticsScreens(){
    for(const [width,height] of sizes){
     await page.setViewportSize({width,height});await page.evaluate(()=>document.fonts.ready);
     await page.locator(".msc-chronicle img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
-    const layout=await page.locator(".msc-paper").evaluate(el=>({extra:el.scrollHeight-el.clientHeight,width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,bottom:el.getBoundingClientRect().bottom}));
-    assert.ok(layout.extra<=1&&layout.width<=width+1&&layout.height<=height+1&&layout.bottom<=height+1,JSON.stringify({locale,width,height,layout}));
+    const layout=await page.locator(".msc-paper").evaluate(el=>{const footer=el.querySelector(".msc-footer").getBoundingClientRect(),edition=el.querySelector(".msc-edition").getBoundingClientRect();return {extra:el.scrollHeight-el.clientHeight,width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,bottom:el.getBoundingClientRect().bottom,collision:edition.bottom>footer.top+1};});
+    const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots/midnight-statistics-v2",{recursive:true});await page.screenshot({path:"ux-screenshots/midnight-statistics-v2/"+locale+"-"+width+"x"+height+".png",animations:"disabled"});
+    assert.ok(layout.extra<=1&&layout.width<=width+1&&layout.height<=height+1&&layout.bottom<=height+1&&!layout.collision,JSON.stringify({locale,width,height,layout}));
    }
    await ready(page);await context.setOffline(true);await page.reload();await page.locator(".msc-edition").waitFor();await page.waitForFunction(()=>document.querySelector('.msc-record [data-stat="best"]')?.textContent==="12");
    await page.getByRole("button",{name:locale==="fr"?"Retour à Midnight Syndicate":"Back to Midnight Syndicate"}).click();await page.locator('.forge-menu[data-world="midnight-syndicate"]').waitFor();

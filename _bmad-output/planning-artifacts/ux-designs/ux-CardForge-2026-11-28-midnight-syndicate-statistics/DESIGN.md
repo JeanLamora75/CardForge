@@ -30,3 +30,6 @@ Filets, ombres légères, papier imprimé ; éviter les cartes UI modernes.
 Chiffres, tampons, manchettes, jauge et coupures en HTML/CSS/SVG. Papier journal et portrait indépendants. Reprendre photo urbaine existante avec filtre sépia ; candidats Grand Hôtel ou Vieille Ville à vérifier visuellement.
 ## Do's and Don'ts
 Pas de texte fonctionnel rasterisé, pas de chiffre fictif, pas de scroll aux tailles cibles ; privilégier contenu compact et reflow accessible au zoom.
+
+## Révision V2 — 29 novembre 2026
+La PJ2 remplace la composition V1. Voir V2.md pour les cotes et critères.

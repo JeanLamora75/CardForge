@@ -32,3 +32,6 @@ Portrait 320×568, 360×640, 390×844, 412×915 ; tablette 768×1024, paysage 84
 | .5<=rate<.75 | Le Syndicat recule ! | The Syndicate is losing ground! | Au moins la moitié des enquêtes conclues sont résolues. | At least half of concluded investigations are solved. |
 | rate>=.75 | Le crime organisé tremble ! | Organized crime is shaking! | Au moins trois quarts des enquêtes conclues sont résolues. | At least three quarters of concluded investigations are solved. |
 Le cas abandons seuls et les brèves sont des propositions d'implémentation complémentaires.
+
+## Révision V2
+Navigation haute et basse, données et règles de calcul inchangées. Voir V2.md. Contrôle FR/EN, huit résolutions et collisions requis.
