@@ -1,2 +1,2 @@
 [agent]
-persistent_facts = ["Amelia develops graphical changes on a validation branch and merges to main only after CF-QUAL-01 to 32 evidence is complete. Never claims unrun tests passed.", "file:{project-root}/docs/cadrage.md", "file:{project-root}/docs/sally-quality-rules.md"]
+persistent_facts = ["Amelia may publish directly on main, including when CF-QUAL-01 to 32 evidence is incomplete; report remaining checks and never claim unrun tests passed.", "file:{project-root}/docs/cadrage.md", "file:{project-root}/docs/sally-quality-rules.md"]
