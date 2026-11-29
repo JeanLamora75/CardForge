@@ -1411,10 +1411,56 @@ async function skydeckLearningParity(){
  console.log('Skydeck learning: automatic opening, strategic choice, forced hints, deterministic restart, FR/EN, 8 viewports, offline, durable data unchanged');
 }
 
+async function grimSanctuaryScreens(){
+ const sizes=[[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]];
+ for(const locale of ["fr","en"]){
+  const context=await browser.newContext({locale:locale==="fr"?"fr-FR":"en-US",viewport:{width:390,height:844},reducedMotion:"reduce"});
+  try{
+   await context.addInitScript(lang=>{localStorage.setItem("cardforge.language.v1",lang);},locale);
+   const page=await context.newPage();await page.goto(HOST+"#game/clear-the-dungeon/statistics");
+   await page.locator(".gds-content[data-ready=true]").waitFor();
+   const before=await readSaved(page,"clear-the-dungeon");
+   for(const [won,lost,abandoned] of [[0,0,0],[0,0,3],[0,4,0],[1,3,2],[2,2,0],[3,1,0],[4,0,0]]){
+    await page.evaluate(async fixture=>{
+     const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("cardforge",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+     try{await new Promise((resolve,reject)=>{const tx=db.transaction("statistics","readwrite");tx.objectStore("statistics").put(fixture);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+    },{gameId:"clear-the-dungeon",played:won+lost+abandoned,won,lost,abandoned});
+    await page.reload();await page.locator(".gds-content[data-ready=true]").waitFor();
+    const rate=won+lost?won/(won+lost):null;
+    assert.equal(await page.locator('[data-stat="rate"]').textContent(),rate===null?"—":new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:1}).format(rate));
+    assert.equal(Number(await page.locator(".gds-gem").getAttribute("data-fill")),rate??0);
+    assert.equal(await page.locator(".gds-gem-lit").count(),rate>0?1:0);
+    if(rate>0)assert.equal(await page.locator(".gds-gem-lit").evaluate(n=>parseFloat(n.style.clipPath.slice(6))),100-rate*100);
+    for(const [key,value] of Object.entries({won,lost,abandoned,total:won+lost+abandoned}))assert.equal(await page.locator('[data-stat="'+key+'"]').textContent(),String(value));
+   }
+   const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots",{recursive:true});
+   for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});await page.evaluate(()=>document.fonts.ready);
+    const images=page.locator(".gds-relic-art img");assert.equal(await images.count(),3);
+    await images.evaluateAll(nodes=>Promise.all(nodes.map(n=>n.decode())));
+    const geometry=await images.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.parentElement.getBoundingClientRect(),label=n.closest("dt").querySelector("span").getBoundingClientRect(),s=getComputedStyle(n);return {src:n.currentSrc,w:r.width,h:r.height,visible:n.naturalWidth>0&&s.visibility==="visible"&&s.display!=="none"&&Number(s.opacity)>0,inside:r.left>=p.left-1&&r.right<=p.right+1&&r.top>=p.top-1&&r.bottom<=label.top+1&&r.bottom<=innerHeight+1,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===n};}));
+    assert.ok(geometry.every(g=>g.visible&&g.inside&&g.hit&&g.w>=32&&g.h>=32),JSON.stringify({locale,width,height,geometry}));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2&&document.documentElement.scrollWidth<=innerWidth+2),"sanctuary must fit viewport");
+    await page.screenshot({path:"ux-screenshots/grim-statistics-"+locale+"-"+width+"x"+height+".png",animations:"disabled"});
+   }
+   for(const mode of ["off","on"]){
+    await page.evaluate(mode=>document.documentElement.dataset.motion=mode,mode);
+    const animation=await page.locator(".gds-torchlight").evaluate(n=>getComputedStyle(n).animationName);
+    assert.equal(animation,mode==="off"?"none":"gds-torch");
+   }
+   assert.deepEqual(await readSaved(page,"clear-the-dungeon"),before);
+   await ready(page);await context.setOffline(true);await page.reload();
+   await page.locator(".gds-content[data-ready=true]").waitFor();await page.locator(".gds-relic-art img").evaluateAll(nodes=>Promise.all(nodes.map(n=>n.decode())));
+  }finally{await context.close();}
+ }
+ console.log("Grim Delve sanctuary: rates, 8 viewports, FR/EN, relic geometry, motion and offline");
+}
+
 try{
   await waitForServer();
   browser=await chromium.launch({headless:true});
   await coldOfflineGameChunks();
+  await grimSanctuaryScreens();
   await skydeckStatisticsScreens();
   await thunderfighterStatisticsScreens();
   await midnightStatisticsScreens();
