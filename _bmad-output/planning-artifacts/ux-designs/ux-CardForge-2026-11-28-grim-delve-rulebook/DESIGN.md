@@ -1,6 +1,6 @@
 ---
-status: draft
-updated: 2026-11-28
+status: implemented-pending-verification
+updated: 2026-11-29
 ---
 # DESIGN — Grim Delve : Le Grimoire des profondeurs
 Décisions GD-RULES-01 à 34 validées par le porteur. Maquette de référence à valider avant production.
@@ -22,3 +22,6 @@ Sommaire à huit chapitres, page pédagogique, carte réelle en lecture seule, s
 | GD-MANUAL-ART-03 | page-frame.png | 1024×1536 | Alpha réel, centre transparent |
 | GD-MANUAL-ART-04 | expedition.png | 1536×864 | Opaque, conditionnel si aucun visuel existant ne convient |
 Comparer CSS/SVG et ressources existantes avant génération ; aucune production déclarée prête. Inventaire physique et contrôle de chaque fichier requis. Manifestes dans docs/assets/grim-delve/. Respect CF-QUAL-01 à 13.
+
+## Révision V2 — 29 novembre 2026
+Validation explicite du porteur : GD-RULES-35 à 68. Sommaire unique illustré (35–40), zone utile et pagination (41–45), cartes et démonstrations (46–53), règle/à retenir/conseil (54–56), navigation et accès direct (57–58), 24 pages enrichies (59–60), audio et composant partagé FR/EN (61–64). Réutilisation exclusive des ressources existantes. Revue statique des exemples contre engine.ts et tests déterministes ajoutés. GD-RULES-65 à 67 : exécution de la matrice huit résolutions, validation métier complète et non-régressions encore requises. GD-RULES-68 : présente mise à jour. Aucun changement du moteur ou des sauvegardes. Pas de uv. Les statuts historiques ci-dessus sont remplacés par ce statut V2 ; aucune recette réussie revendiquée.
