@@ -1309,6 +1309,47 @@ async function thunderfighterStatisticsScreens(){
  console.log("Thunderfighter statistics: 8 scenarios, 8 viewports, FR/EN, offline and read-only navigation");
 }
 
+async function midnightBackNavigation(){
+ for(const locale of ["fr","en"]){
+  const context=await browser.newContext({locale:locale==="fr"?"fr-FR":"en-US",viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  try{
+   await context.addInitScript(lang=>localStorage.setItem("cardforge.language.v1",lang),locale);
+   const page=await context.newPage();
+   await page.goto(HOST+"#game/loot-the-loop/board");
+   await page.locator(".learning-intro").waitFor();
+   await page.locator('[data-ms-back]').click();
+   await page.locator('.forge-menu[data-world="midnight-syndicate"]').waitFor();
+   for(const mode of ["play","learn"]){
+    await page.evaluate(mode=>localStorage.setItem("cardforge.learning.v1.loot-the-loop",JSON.stringify({choice:mode,hintsEnabled:true})),mode);
+    await page.goto(HOST+"#game/loot-the-loop/board");await page.reload();
+    await page.locator(".ms-board").waitFor();
+    if(mode==="play"){
+     await page.locator(".ms-start").waitFor();
+     await page.locator('[data-ms-back]').click();
+     await page.locator('.forge-menu[data-world="midnight-syndicate"]').waitFor();
+     await page.goto(HOST+"#game/loot-the-loop/board");
+     await page.locator(".ms-start").click();
+    }
+    await page.locator(".ms-counters").waitFor();
+    await page.waitForFunction(()=>document.querySelector(".ms-board")?.getAttribute("aria-busy")==="false");
+    assert.equal(await page.locator(".ms-status").count(),0);
+    for(const activation of ["click","keyboard"]){
+     const back=page.locator("[data-ms-back]");
+     if(activation==="click")await back.click();else{await back.focus();await back.press("Enter");}
+     const menu=page.locator(".ms-dossier[open] .ms-mission-options");await menu.waitFor();
+     assert.equal(await menu.locator("button").count(),3);
+     await menu.locator("button").first().click();
+     await page.locator(".ms-dossier[open]").waitFor({state:"hidden"});
+    }
+    await page.locator("[data-ms-back]").click();
+    const menu=page.locator(".ms-dossier[open] .ms-mission-options");await menu.waitFor();
+    await menu.locator("button").nth(1).click();
+    await page.locator('.forge-menu[data-world="midnight-syndicate"]').waitFor();
+   }
+  }finally{await context.close();}
+ }
+}
+
 async function midnightStatisticsScreens(){
  const sizes=[[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]];
  for(const locale of ["fr","en"]){
@@ -1540,6 +1581,7 @@ try{
   await grimManualMatrix();
   await skydeckStatisticsScreens();
   await thunderfighterStatisticsScreens();
+  await midnightBackNavigation();
   await midnightStatisticsScreens();
   await skydeckLearningParity();
   await immersiveScreens();

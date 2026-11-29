@@ -34,7 +34,6 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const [state,setState] = useState<Readonly<MidnightSyndicateState>|null>(null);
   const [busy,setBusy] = useState(true);
   const [blocked,setBlocked] = useState(false);
-  const [notice,setNotice] = useState("");
   const [error,setError] = useState("");
   const [preview,setPreview]=useState<number|null>(null);
   const gesture=useRef<{pointer:number;card:PublicLoopCard;action:MidnightSyndicateAction;x:number;y:number;width:number;height:number;left:number;top:number;active:boolean}|null>(null);
@@ -55,14 +54,19 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const [page,setPage]=useState(0);
   const [confirmAbandon,setConfirmAbandon]=useState(false);
   const seenMission=useRef(missionRequest);
-  useEffect(()=>{if(seenMission.current===missionRequest||busy)return;seenMission.current=missionRequest;if(state?.outcome==="in-progress"){setConfirmAbandon(false);setInspection("menu");}else onMissionExit?.();},[missionRequest,busy,state,onMissionExit]);
+  useEffect(()=>{
+    if(seenMission.current===missionRequest||busy)return;
+    seenMission.current=missionRequest;
+    if(state?.outcome==="in-progress"&&!blocked){setConfirmAbandon(false);setInspection("menu");}
+    else onMissionExit?.();
+  },[missionRequest,busy,state,blocked,onMissionExit]);
   useEffect(()=>{setPage(0);},[inspection]);
   const [detailCard,setDetailCard]=useState<PublicLoopCard|null>(null);
   const cardDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const d=cardDialog.current;if(detailCard&&d&&!d.open)d.showModal();else if(!detailCard&&d?.open)d.close();},[detailCard]);
   function inspectCard(card:PublicLoopCard){if(card.faceUp){playMidnightSound("page");setDetailCard(card);}}
   const dialog=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{const d=dialog.current;if(inspection&&d&&!d.open){playMidnightSound(inspection==="menu"?"button":"page");d.showModal();}else if(!inspection&&d?.open)d.close();},[inspection]);
+  useEffect(()=>{const d=dialog.current;if(inspection&&d&&!d.open){playMidnightSound(inspection==="menu"?"button":"page");d.showModal();}else if(!inspection&&d?.open)d.close();},[inspection,state]);
   useEffect(()=>{
     let cancelled=false;
     mounted.current=true;
@@ -74,7 +78,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
         setMidnightFinished(!!existing&&existing.getState().outcome!=="in-progress");
         setState(existing?.getState()??null);
         if(tutorial)playMidnightSound("shuffle");
-        setNotice(tutorial?"Entraînement sans sauvegarde":existing?"Partie reprise · sauvegarde locale":"");
+
       } catch {
         if(!cancelled){setBlocked(true);setError("Sauvegarde incompatible ou inaccessible. Elle est conservée.");}
       } finally {if(!cancelled)setBusy(false);}
@@ -91,7 +95,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   }
   function adopt(next:Session) {
     session.current=next;
-    if(mounted.current){setMidnightFinished(false);playMidnightSound("shuffle");setState(next.getState());setPreview(null);setReplacement(null);setNotice("Partie enregistrée");}
+    if(mounted.current){setMidnightFinished(false);playMidnightSound("shuffle");setState(next.getState());setPreview(null);setReplacement(null);}
   }
   async function start() {
     await run(async()=>adopt(await startMidnightSyndicate(createIndexedDbGameStorage(),crypto.randomUUID(),setup())));
@@ -128,7 +132,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       setState(next);
       playMidnightAction(command,before,inspectMidnightSyndicate(next));
       setMovement(n=>n+1);
-      setNotice(tutorial?"Action d’entraînement":"Action enregistrée");
+
       actionsHeading.current?.focus();
     });
   }
@@ -186,7 +190,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     data-phase={summary?"finished":"live"} data-drag={drag&&!drag.returning?drag.action.type:undefined} data-drop-valid={drag?.valid?"true":undefined} onPointerMove={moveDrag} onPointerUp={endDragEvent=>endDrag(endDragEvent)} onPointerCancel={event=>endDrag(event,true)} onLostPointerCapture={event=>endDrag(event,true)} onClickCapture={preventDragClick}>
     {!summary?<picture className="ms-board-picture" aria-hidden="true"><source media="(orientation: landscape)" srcSet={art("boards","landscape")}/><img src={art("boards","portrait")} alt=""/></picture>:null}
 
-    <div className="ms-status" role="status" aria-live="polite">{busy?(tutorial?"Chargement de l’entraînement…":"Chargement ou enregistrement…"):notice}</div>
+    {busy?<span className="ms-status ms-status-accessible" role="status" aria-live="polite">{tr("Chargement ou enregistrement…","Loading or saving…")}</span>:null}
     {error?<p role="alert" className="ms-error">{error}</p>:null}
     {state?.outcome==="abandoned"?<button className="primary-action ms-start" disabled={busy} onClick={()=>void chooseReplacement()}>{tr("Nouvelle enquête","New investigation")}</button>:null}
     {!state&&!tutorial?<button className="primary-action ms-start" disabled={busy||blocked} onClick={()=>void start()}>Commencer une partie</button>:null}
@@ -235,7 +239,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       <button className="secondary-action" disabled={busy} onClick={()=>{playMidnightSound("button");setPreview(null);setReplacement(null);actionsHeading.current?.focus();}}>Annuler</button>
     </div></div>:null}
     {drag?<div className={"ms-drag-ghost"+(drag.returning?" ms-drag-return":"")} aria-hidden="true" style={{left:drag.x,top:drag.y,width:drag.width,height:drag.height}}><Card card={drag.card} language={language}/></div>:null}
-    <dialog ref={dialog} className={"ms-inspect-dialog"+(inspection==="stats"?" msc-dialog":" ms-dossier")} onClose={()=>setInspection(null)} onCancel={e=>{e.preventDefault();e.stopPropagation();setInspection(null);}} aria-label={inspection==="stats"?tr("Statistiques","Statistics"):inspection==="menu"?tr("Menu de l’enquête","Investigation menu"):inspection==="evidence"?tr("Dossier des preuves","Evidence file"):inspection==="loot"?tr("Lieux visités","Visited locations"):tr("Parcours de l’enquête","Investigation route")} data-i18n-ignore>
+    <dialog ref={dialog} className={"ms-inspect-dialog"+(inspection==="stats"?" msc-dialog":" ms-dossier")} onClose={e=>{if(!e.currentTarget.open)setInspection(null);}} onCancel={e=>{e.preventDefault();e.stopPropagation();setInspection(null);}} aria-label={inspection==="stats"?tr("Statistiques","Statistics"):inspection==="menu"?tr("Menu de l’enquête","Investigation menu"):inspection==="evidence"?tr("Dossier des preuves","Evidence file"):inspection==="loot"?tr("Lieux visités","Visited locations"):tr("Parcours de l’enquête","Investigation route")} data-i18n-ignore>
       {inspection==="stats"?<MidnightSyndicateStatistics language={language} embedded onBack={()=>setInspection(null)}/>:<>
       <header className="ms-dossier-head"><h2>{inspection==="menu"?tr("Votre enquête","Your investigation"):inspection==="evidence"?tr("Dossier des preuves","Evidence file"):inspection==="loot"?tr("Lieux visités","Visited locations"):tr("Parcours de l’enquête","Investigation route")}</h2><button className="ms-dossier-close" type="button" aria-label={tr("Fermer","Close")} onClick={()=>{playMidnightSound("button");setInspection(null);}}>×</button></header>
       {inspection==="menu"?<div className="ms-mission-options">
