@@ -21,11 +21,12 @@ const narratives:Readonly<Record<string,readonly [string,string]>>={
 "ms-m11-le-juge-vereux":["Le magistrat protège le syndicat. Votre enquête est interrompue.","The judge protects the syndicate. Your investigation is halted."],
 "ms-m12-l-interrogatoire-clandestin":["Vous êtes conduit dans une salle secrète. La mission est compromise.","You are taken to a secret room. The mission is compromised."]
 };
-export function midnightEnding(outcome:"win"|"loss",threatId:string|null,language:"fr"|"en"){
+export function midnightEnding(outcome:"win"|"loss",threatId:string|null|undefined,language:"fr"|"en"){
  const index=language==="en"?1:0;
  const item=threatId?midnightCardArt[threatId]:undefined;
  if(outcome==="win")return {file:"joker-exfiltration",title:["Exfiltration réussie","Extraction successful"][index],text:["Les quatre preuves sont en sécurité. Votre complice vous attend : quittez la ville.","All four pieces of evidence are safe. Your accomplice is waiting: leave the city."][index]};
  const narrative=item?.frame==="burgundy"?narratives[item.file]:undefined;
  if(item&&narrative)return {file:item.file,title:item[language],text:narrative[index]};
- return {file:null,title:["Mission compromise","Mission compromised"][index],text:["L’enquête est terminée. La mission ne peut plus se poursuivre.","The investigation is over. The mission cannot continue."][index]};
+ if(threatId===null)return {file:null,title:["L’enquête dans l’impasse","Investigation at a dead end"][index],text:["Aucune piste ne permet de poursuivre cette enquête. Le Syndicat échappe encore à la justice.","No lead allows this investigation to continue. The Syndicate remains at large."][index]};
+ return {file:null,title:["Mission compromise","Mission compromised"][index],text:["L’enquête est terminée. La cause exacte n’est pas enregistrée.","The investigation is over. The exact cause was not recorded."][index]};
 }

@@ -6,10 +6,9 @@ import "./../midnight-syndicate.css";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { createIndexedDbGameStorage } from "../adapters/indexeddb-game-storage.ts";
 import type { PersistentGameSession } from "../application/persistent-game-session.ts";
-import type { NewGameChoice } from "../application/new-game-choice.ts";
 import { makeMidnightSyndicateSummary } from "../application/game-results.ts";
 import { inspectMidnightSyndicate, type MidnightSyndicateState, type MidnightSyndicateAction, type PublicLoopCard } from "../games/loot-the-loop/engine.ts";
-import { startMidnightSyndicate, resumeMidnightSyndicate, getMidnightSyndicateNewGameChoice, confirmMidnightSyndicateNewGame, practiceMidnightSyndicate } from "../games/loot-the-loop/persistence.ts";
+import { startMidnightSyndicate, resumeMidnightSyndicate, replayMidnightSyndicate, practiceMidnightSyndicate } from "../games/loot-the-loop/persistence.ts";
 import MidnightSyndicateStatistics from "./MidnightSyndicateStatistics.tsx";
 import { midnightEnding } from "../application/midnight-ending.ts";
 type Session = Pick<PersistentGameSession<MidnightSyndicateState, MidnightSyndicateAction>, 'getState' | 'dispatch' | 'abandon'>;
@@ -43,8 +42,6 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const lastActionAt=useRef(-Infinity);
   const returnTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>()=>{if(returnTimer.current)clearTimeout(returnTimer.current);if(clickReset.current)clearTimeout(clickReset.current);},[]);
-  const [replacement,setReplacement] = useState<NewGameChoice|null>(null);
-  const confirmation = useRef<HTMLButtonElement>(null);
   const actionsHeading = useRef<HTMLHeadingElement>(null);
   const mounted = useRef(false);
   const [movement,setMovement]=useState(0);
@@ -85,7 +82,6 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     })();
     return ()=>{cancelled=true;mounted.current=false;};
   },[tutorial]);
-  useEffect(()=>{if(replacement)confirmation.current?.focus();},[replacement]);
   async function run(work:()=>Promise<void>) {
     if(lock.current||busy||blocked)return;
     lock.current=true;setBusy(true);setError("");
@@ -95,30 +91,22 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   }
   function adopt(next:Session) {
     session.current=next;
-    if(mounted.current){setMidnightFinished(false);playMidnightSound("shuffle");setState(next.getState());setPreview(null);setReplacement(null);}
+    if(mounted.current){setMidnightFinished(false);playMidnightSound("shuffle");setState(next.getState());setPreview(null);}
   }
   async function start() {
     await run(async()=>adopt(await startMidnightSyndicate(createIndexedDbGameStorage(),crypto.randomUUID(),setup())));
   }
-  async function chooseReplacement() {
-    await run(async()=>{
-      const choice=await getMidnightSyndicateNewGameChoice(createIndexedDbGameStorage());
-      if(mounted.current){setPreview(null);setReplacement(choice);}
-    });
-  }
-  async function replace() {
-    if(!replacement)return;
-    await run(async()=>{
-      const next=await confirmMidnightSyndicateNewGame(createIndexedDbGameStorage(),crypto.randomUUID(),setup(),replacement,true);
-      if(next)adopt(next);
-    });
+  async function replay() {
+    if(busy||lock.current||blocked)return;
+    if(tutorial){playMidnightSound("button");onReplayTutorial?.();return;}
+    await run(async()=>{const next=await replayMidnightSyndicate(createIndexedDbGameStorage(),crypto.randomUUID(),setup());adopt(next);});
   }
   async function abandonInquiry(){
     if(tutorial){onMissionExit?.();return;}
     await run(async()=>{const result=await session.current!.abandon();if(!result.accepted){setError("Abandon refusé.");return;}setMidnightFinished(true);setInspection(null);onMissionExit?.();});
   }
   async function apply(command:MidnightSyndicateAction) {
-    if(!session.current||lock.current||busy||blocked||replacement||performance.now()-lastActionAt.current<300)return;
+    if(!session.current||lock.current||busy||blocked||performance.now()-lastActionAt.current<300)return;
     const legal=inspectMidnightSyndicate(session.current.getState()).actions;
     if(!legal.some(a=>JSON.stringify(a)===JSON.stringify(command)))return;
     lastActionAt.current=performance.now();
@@ -148,15 +136,17 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const summary=state?makeMidnightSyndicateSummary(state):null;
   useEffect(()=>{if(inspection==="stats"){setMidnightReading(true);return()=>setMidnightReading(false);}},[inspection]);
   const tr=(fr:string,en:string)=>language==="en"?en:fr;
-  const ending=summary&&state?midnightEnding(summary.outcome,state.lossCause??null,language):null;
+  const abandoned=state?.outcome==="abandoned";
+  const terminal=!!summary||abandoned;
+  const ending=summary&&state?midnightEnding(summary.outcome,state.lossCause,language):abandoned?{file:null,title:tr("Enquête classée","Investigation closed"),text:tr("Vous avez choisi de mettre fin à cette enquête.","You chose to close this investigation.")}:null;
   const scene=ending?(summary?.outcome==="win"?"victory":ending.file??"dead-end"):null;
   const destination=preview!==null&&view?.deck.length?preview%view.deck.length:-1;
-  const canMark=!busy&&!blocked&&!replacement&&!!view?.actions.some(a=>a.type==="mark-path");
+  const canMark=!busy&&!blocked&&!!view?.actions.some(a=>a.type==="mark-path");
   useEffect(()=>{if(destination>=0){const target=routeRef.current?.querySelector(".ms-destination");if(target&&routeRef.current){const route=routeRef.current;const a=target.getBoundingClientRect(),z=route.getBoundingClientRect();if(a.bottom>z.bottom||a.top<z.top)route.scrollTop+=a.top-z.top;}}},[destination]);
   const explorationActions=view?.actions.filter(a=>a.type==="look-around"||a.type==="explore")??[];
   const markLabel=tr("Marquer le chemin (Maj+Entrée)","Mark path (Shift+Enter)");
   const returnLabel=tr("Restituer la note (Maj+Entrée)","Return note (Shift+Enter)");
-  const canReturn=(i:number)=>!busy&&!blocked&&!replacement&&!!view?.actions.some(a=>a.type==="return-to-path"&&a.noteIndex===i);
+  const canReturn=(i:number)=>!busy&&!blocked&&!!view?.actions.some(a=>a.type==="return-to-path"&&a.noteIndex===i);
   function beginDrag(event:ReactPointerEvent<HTMLElement>,card:PublicLoopCard,action:MidnightSyndicateAction){
     if(!event.isPrimary||event.button!==0||gesture.current||drag||lock.current||!card.faceUp)return;
     suppressClick.current=false;
@@ -187,21 +177,20 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     if(suppressClick.current){suppressClick.current=false;event.preventDefault();event.stopPropagation();}
   }
   return <section className="ms-board ms-immersive" aria-label="Plateau Midnight Syndicate" aria-busy={busy}
-    data-phase={summary?"finished":"live"} data-drag={drag&&!drag.returning?drag.action.type:undefined} data-drop-valid={drag?.valid?"true":undefined} onPointerMove={moveDrag} onPointerUp={endDragEvent=>endDrag(endDragEvent)} onPointerCancel={event=>endDrag(event,true)} onLostPointerCapture={event=>endDrag(event,true)} onClickCapture={preventDragClick}>
-    {!summary?<picture className="ms-board-picture" aria-hidden="true"><source media="(orientation: landscape)" srcSet={art("boards","landscape")}/><img src={art("boards","portrait")} alt=""/></picture>:null}
+    data-phase={terminal?"finished":"live"} data-drag={drag&&!drag.returning?drag.action.type:undefined} data-drop-valid={drag?.valid?"true":undefined} onPointerMove={moveDrag} onPointerUp={endDragEvent=>endDrag(endDragEvent)} onPointerCancel={event=>endDrag(event,true)} onLostPointerCapture={event=>endDrag(event,true)} onClickCapture={preventDragClick}>
+    {!terminal?<picture className="ms-board-picture" aria-hidden="true"><source media="(orientation: landscape)" srcSet={art("boards","landscape")}/><img src={art("boards","portrait")} alt=""/></picture>:null}
 
     {busy?<span className="ms-status ms-status-accessible" role="status" aria-live="polite">{tr("Chargement ou enregistrement…","Loading or saving…")}</span>:null}
     {error?<p role="alert" className="ms-error">{error}</p>:null}
-    {state?.outcome==="abandoned"?<button className="primary-action ms-start" disabled={busy} onClick={()=>void chooseReplacement()}>{tr("Nouvelle enquête","New investigation")}</button>:null}
     {!state&&!tutorial?<button className="primary-action ms-start" disabled={busy||blocked} onClick={()=>void start()}>Commencer une partie</button>:null}
     {view?<>{!summary&&state?.outcome!=="abandoned"?<div className="ms-counters" data-i18n-ignore>
       {([[tr("Preuves","Evidence"),evidence.length+"/4","aces","evidence"],[tr("Pistes","Leads"),leads.length,"loot","loot"],[tr("Parcours","Route"),view.deck.length,"route","route"],[tr("Notes","Notes"),view.notes.length+"/3","notes",null]] as const).map(([label,value,icon,target])=>target?<button type="button" key={icon} className="ms-counter ms-counter-link" data-inspection={target} aria-haspopup="dialog" aria-label={label+" "+value} onClick={()=>setInspection(target)}><img src={art("hud","counter-"+icon)} alt=""/><span>{label}<b>{value}</b></span></button>:<div key={icon} className="ms-counter"><img src={art("hud","counter-"+icon)} alt=""/><span>{label}<b>{value}</b></span></div>)}
     </div>:null}
-    {summary&&ending?<div className="ms-ending" data-outcome={summary.outcome} data-scene={scene} data-i18n-ignore>
+    {terminal&&ending?<div className="ms-ending" data-outcome={state?.outcome} data-scene={scene} data-i18n-ignore>
       <picture className="ms-ending-picture"><source media="(orientation: landscape)" srcSet={art("boards",scene+"-landscape")}/><img className="ms-ending-scene" src={art("boards",scene+"-portrait")} alt=""/></picture>
-      <div className="ms-ending-story"><p>{summary.outcome==="win"?tr("MISSION ACCOMPLIE","MISSION ACCOMPLISHED"):tr("MISSION COMPROMISE","MISSION COMPROMISED")}</p>{ending.file?<h2>{ending.title}</h2>:null}<p>{ending.text}</p></div>
-      <div className="ms-mission-report"><h3>{tr("Rapport de mission","Mission report")}</h3><div><span>{tr("Preuves","Evidence")}: {view.loot.filter(c=>c.faceUp&&c.id.endsWith("-1")&&c.id!=="joker-1").length}/4</span><span>{tr("Pistes","Leads")}: {leads.length}</span><span>{tr("Parcours","Route")}: {view.deck.length}</span></div>{summary.outcome==="win"?<p>{tr("Score","Score")}: {summary.score}</p>:null}{tutorial?<p>{tr("Entraînement sans statistiques","Practice without statistics")}</p>:null}</div>
-      <nav className="ms-ending-actions"><button type="button" disabled={busy} onClick={()=>tutorial?onReplayTutorial?.():void chooseReplacement()}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/><span>{tr("Rejouer","Play again")}</span></button>{!tutorial?<button type="button" onClick={()=>setInspection("stats")}><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span>{tr("Statistiques","Statistics")}</span></button>:null}<a href="#"><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span>{tr("Retour au catalogue","Back to catalogue")}</span></a></nav>
+      <div className="ms-ending-story">{tutorial?<p className="ms-ending-kicker">{tr("ENTRAÎNEMENT TERMINÉ","PRACTICE COMPLETE")}</p>:null}<h2>{summary?.outcome==="win"?tr("Le Syndicat démasqué","The Syndicate exposed"):abandoned?ending.title:ending.file?tr("Mission compromise","Mission compromised"):ending.title}</h2>{summary?.outcome==="loss"&&ending.file?<p className="ms-ending-cause">{ending.title}</p>:null}<p>{ending.text}</p></div>
+      <div className="ms-mission-report"><h3>{tr("Rapport d’enquête","Investigation report")}</h3><div className="ms-report-grid">{([[tr("Preuves","Evidence"),evidence.length+"/4","aces"],[tr("Pistes","Leads"),leads.length,"loot"],[tr("Parcours","Route"),view.deck.length,"route"]] as const).map(([label,value,icon])=><div className="ms-report-metric" key={icon}><img src={art("hud","counter-"+icon)} alt=""/><strong>{value}</strong><span>{label}</span></div>)}</div>{summary?.outcome==="win"?<p>{tr("Score","Score")}: {summary.score}</p>:null}{tutorial?<p>{tr("Entraînement sans statistiques","Practice without statistics")}</p>:null}</div>
+      <nav className="ms-ending-actions"><button className="ms-replay" type="button" disabled={busy||blocked} onClick={()=>void replay()}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/><span aria-hidden="true">↻</span><span>{tr("Rejouer","Play again")}</span></button>{!tutorial?<button type="button" onClick={()=>setInspection("stats")}><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span aria-hidden="true">▥</span><span>{tr("Statistiques","Statistics")}</span></button>:null}<button type="button" className={tutorial?"ms-return-only":""} onClick={()=>{playMidnightSound("button");onMissionExit?.();}}><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span aria-hidden="true">←</span><span>{tr("Retour","Back")}</span></button></nav>
     </div>:state?.outcome!=="abandoned"?<div className="ms-live-layout">
       <aside ref={routeRef} className="ms-route" aria-label={tr("Parcours","Route")} tabIndex={0}>
         {view.deck.map(card=><div key={card.position} className={"ms-route-stop"+(card.position===0?" ms-current":"")+(card.position===destination?" ms-destination":"")+(destination>=0&&card.position<destination?" ms-traversed":"")}><img className="ms-route-node" src={art("effects",card.position===0?"route-node-current":card.position===destination?"route-node-destination":"route-node-neutral")} alt=""/><Card card={card} language={language} compact onInspect={inspectCard} onPointerDown={card.position===0&&canMark?event=>beginDrag(event,card,{type:"mark-path"}):undefined} onTransfer={card.position===0&&canMark?()=>void apply({type:"mark-path"}):undefined} transferLabel={card.position===0&&canMark?markLabel:undefined}/><small data-i18n-ignore>{card.position===0?tr("Position actuelle","Current position"):card.position===destination?tr("Destination","Destination"):"#"+(card.position+1)}</small></div>)}
@@ -222,10 +211,10 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
               <img className="ms-decision-art" src={art("cards",item.file)} alt="" draggable={false}/>
             </button>:<div className="ms-decision-identity ms-hidden" aria-label={tr("Carte cachée","Hidden card")}><strong className="ms-decision-medallion">?</strong><img className="ms-decision-art ms-decision-back" src={art("cards","back")} alt="" draggable={false}/></div>}
             <div className="ms-decision-copy"><strong>{item?item[language]:tr("Lieu inconnu","Unknown location")}</strong>{item?<p className="ms-narrative">{visibleMidnightNarrative(card,language)}</p>:null}</div>
-            {action&&distance!==null?<button type="button" className="ms-decision-action" data-action="explore" data-distance={distance} disabled={busy||blocked||!!replacement||!!drag} onPointerEnter={()=>setPreview(distance)} onPointerLeave={()=>setPreview(null)} onFocus={()=>setPreview(distance)} onBlur={()=>setPreview(null)} onClick={()=>void apply(action)}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Avancer +","Advance +")}{distance}</button>:<div className="ms-decision-effect"><strong>{kind==="green"?tr("Preuve repérée","Evidence spotted"):kind==="burgundy"?tr("Danger","Danger"):kind==="neutral"?tr("Exfiltration","Extraction"):null}</strong><span>{effect}</span></div>}
+            {action&&distance!==null?<button type="button" className="ms-decision-action" data-action="explore" data-distance={distance} disabled={busy||blocked||!!drag} onPointerEnter={()=>setPreview(distance)} onPointerLeave={()=>setPreview(null)} onFocus={()=>setPreview(distance)} onBlur={()=>setPreview(null)} onClick={()=>void apply(action)}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Avancer +","Advance +")}{distance}</button>:<div className="ms-decision-effect"><strong>{kind==="green"?tr("Preuve repérée","Evidence spotted"):kind==="burgundy"?tr("Danger","Danger"):kind==="neutral"?tr("Exfiltration","Extraction"):null}</strong><span>{effect}</span></div>}
           </article>;
         })}</div>
-        {explorationActions.some(a=>a.type==="look-around")?<div className="ms-actions"><button type="button" data-action="look-around" className="secondary-action" disabled={busy||blocked||!!replacement||!!drag} onClick={()=>void apply({type:"look-around"})}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Observer","Observe")}</button></div>:null}
+        {explorationActions.some(a=>a.type==="look-around")?<div className="ms-actions"><button type="button" data-action="look-around" className="secondary-action" disabled={busy||blocked||!!drag} onClick={()=>void apply({type:"look-around"})}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Observer","Observe")}</button></div>:null}
         {hintsEnabled&&!explorationActions.length?<p className="ms-hint" data-i18n-ignore>{tr("Utilisez les notes pour poursuivre.","Use the notes to continue.")}</p>:null}
       </section>
       <section className="ms-controls">
@@ -233,12 +222,6 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
         <div className="ms-notes">{Array.from({length:3},(_,i)=>view.notes[i]?<Card key={i} card={view.notes[i]} language={language} onInspect={inspectCard} onPointerDown={canReturn(i)?event=>beginDrag(event,view.notes[i],{type:"return-to-path",noteIndex:i}):undefined} onTransfer={canReturn(i)?()=>void apply({type:"return-to-path",noteIndex:i}):undefined} transferLabel={canReturn(i)?returnLabel:undefined}/>:<div key={i} className="ms-card ms-empty" aria-label={tr("Note libre","Empty note")}><img className="ms-card-frame" src={art("frames","note-slot-empty")} alt=""/></div>)}</div>
       </section>
     </div>:null}
-    {replacement?<div className="ms-confirm-overlay"><div className="ms-confirm" role="group" aria-label="Confirmation de nouvelle partie">
-      <p>{view.outcome==="in-progress"?"Abandonner la partie actuelle et recommencer ?":"Commencer une nouvelle partie ?"}</p>
-      <button ref={confirmation} className="primary-action" disabled={busy} onClick={()=>void replace()}>Confirmer</button>
-      <button className="secondary-action" disabled={busy} onClick={()=>{playMidnightSound("button");setPreview(null);setReplacement(null);actionsHeading.current?.focus();}}>Annuler</button>
-    </div></div>:null}
-    {drag?<div className={"ms-drag-ghost"+(drag.returning?" ms-drag-return":"")} aria-hidden="true" style={{left:drag.x,top:drag.y,width:drag.width,height:drag.height}}><Card card={drag.card} language={language}/></div>:null}
     <dialog ref={dialog} className={"ms-inspect-dialog"+(inspection==="stats"?" msc-dialog":" ms-dossier")} onClose={e=>{if(!e.currentTarget.open)setInspection(null);}} onCancel={e=>{e.preventDefault();e.stopPropagation();setInspection(null);}} aria-label={inspection==="stats"?tr("Statistiques","Statistics"):inspection==="menu"?tr("Menu de l’enquête","Investigation menu"):inspection==="evidence"?tr("Dossier des preuves","Evidence file"):inspection==="loot"?tr("Lieux visités","Visited locations"):tr("Parcours de l’enquête","Investigation route")} data-i18n-ignore>
       {inspection==="stats"?<MidnightSyndicateStatistics language={language} embedded onBack={()=>setInspection(null)}/>:<>
       <header className="ms-dossier-head"><h2>{inspection==="menu"?tr("Votre enquête","Your investigation"):inspection==="evidence"?tr("Dossier des preuves","Evidence file"):inspection==="loot"?tr("Lieux visités","Visited locations"):tr("Parcours de l’enquête","Investigation route")}</h2><button className="ms-dossier-close" type="button" aria-label={tr("Fermer","Close")} onClick={()=>{playMidnightSound("button");setInspection(null);}}>×</button></header>

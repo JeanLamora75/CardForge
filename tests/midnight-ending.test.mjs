@@ -7,7 +7,7 @@ import {midnightEnding,confirmedMidnightThreat} from '../src/application/midnigh
 import {midnightCardArt} from '../src/application/midnight-card-art.ts';
 import {IDBFactory} from 'fake-indexeddb';
 import {createIndexedDbGameStorage} from '../src/adapters/indexeddb-game-storage.ts';
-import {startMidnightSyndicate,resumeMidnightSyndicate,MIDNIGHT_SYNDICATE_SAVE_OPTIONS as options} from '../src/games/loot-the-loop/persistence.ts';
+import {startMidnightSyndicate,resumeMidnightSyndicate,replayMidnightSyndicate,MIDNIGHT_SYNDICATE_SAVE_OPTIONS as options} from '../src/games/loot-the-loop/persistence.ts';
 const action={type:'explore',distance:2};
 function fixture(id,visible=true){const s=engine.createInitialState({seed:49});const ids=['hearts-2','clubs-3',id];return {...s,deck:[...ids.map((id,i)=>({id,faceUp:i===0||i===2&&visible})),...s.deck.filter(c=>!ids.includes(c.id))]};}
 test('all twelve threats have localized endings and persist the exact terminal cause',async()=>{
@@ -50,3 +50,16 @@ test('all 14 terminal scenes have both independent master images in the central 
   assert.equal(createHash('sha256').update(readFileSync(path)).digest('hex'),entry.sha256);
  }
 });
+
+test('replay after terminal loss and abandonment preserves exactly one result',async()=>{
+ for(const outcome of ['loss','abandoned']){
+  const storage=createIndexedDbGameStorage({factory:new IDBFactory(),name:'ms-replay'});
+  let session=await startMidnightSyndicate(storage,'first',{seed:49});
+  await assert.rejects(()=>replayMidnightSyndicate(storage,'forbidden',{seed:50}));
+  if(outcome==='loss'){await storage.commit({save:{...options,sessionId:'first',state:fixture('spades-13')}});session=await resumeMidnightSyndicate(storage);await session.dispatch(action);}else await session.abandon();
+  const before=await storage.readStatistics(options.gameId);assert.equal(before.played,1);assert.equal(before.abandoned,outcome==='abandoned'?1:0);
+  const fresh=await replayMidnightSyndicate(storage,'second',{seed:50});assert.equal(fresh.getState().outcome,'in-progress');assert.equal(fresh.getState().loot.length,0);assert.deepEqual(await storage.readStatistics(options.gameId),before);
+  await assert.rejects(()=>replayMidnightSyndicate(storage,'duplicate',{seed:51}));
+ }
+});
+test('dead end and legacy unknown cause have distinct truthful texts',()=>{for(const lang of ['fr','en'])assert.notEqual(midnightEnding('loss',null,lang).title,midnightEnding('loss',undefined,lang).title);});

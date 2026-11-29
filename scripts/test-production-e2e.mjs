@@ -1350,6 +1350,19 @@ async function midnightBackNavigation(){
  }
 }
 
+async function midnightEndingReplay(){
+ for(const locale of ["fr","en"]){
+  const context=await browser.newContext({locale:locale==="fr"?"fr-FR":"en-US",viewport:{width:390,height:844}});
+  try{
+   await context.addInitScript(lang=>{localStorage.setItem("cardforge.language.v1",lang);localStorage.setItem("cardforge.learning.v1.loot-the-loop",JSON.stringify({choice:"play",hintsEnabled:true}));},locale);
+   const page=await context.newPage();await page.goto(HOST+"#game/loot-the-loop/board");await page.locator(".ms-start").click();await page.locator(".ms-counters").waitFor();
+   await page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("cardforge",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{await new Promise((resolve,reject)=>{const tx=db.transaction(["sessions","results","statistics"],"readwrite"),sessions=tx.objectStore("sessions");const r=sessions.get("loot-the-loop");r.onsuccess=()=>{const s=r.result;s.state={...s.state,phase:"finished",outcome:"loss",lossCause:null};sessions.put(s);tx.objectStore("results").put({id:JSON.stringify([s.gameId,s.sessionId]),gameId:s.gameId,sessionId:s.sessionId,outcome:"loss"});tx.objectStore("statistics").put({gameId:s.gameId,played:1,won:0,lost:1,abandoned:0});};tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}});
+   await page.reload();await page.locator(".ms-ending").waitFor();
+   for(const [width,height] of [[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]]){await page.setViewportSize({width,height});await page.locator(".ms-ending img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots/midnight-ending",{recursive:true});await page.screenshot({path:"ux-screenshots/midnight-ending/"+locale+"-"+width+"x"+height+".png"});assert.ok(await page.locator(".ms-ending-actions button").evaluateAll(nodes=>nodes.every(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=44;})));}
+   await ready(page);await context.setOffline(true);await page.locator(".ms-replay").click();await page.locator(".ms-counters").waitFor();assert.equal(await page.locator(".ms-confirm-overlay").count(),0);assert.equal(await page.locator(".ms-ending").count(),0);
+  }finally{await context.close();}
+ }
+}
 async function midnightStatisticsScreens(){
  const sizes=[[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]];
  for(const locale of ["fr","en"]){
@@ -1582,6 +1595,7 @@ try{
   await skydeckStatisticsScreens();
   await thunderfighterStatisticsScreens();
   await midnightBackNavigation();
+  await midnightEndingReplay();
   await midnightStatisticsScreens();
   await skydeckLearningParity();
   await immersiveScreens();
