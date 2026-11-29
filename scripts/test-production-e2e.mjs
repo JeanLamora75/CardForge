@@ -532,7 +532,9 @@ async function journey(locale,mobile){
            await page.locator('.ms-route').evaluate(n=>n.scrollTop=0);
          }
          if(originalViewport)await page.setViewportSize(originalViewport);
-        await interact(page,page.locator(game.actions).first(),mobile);
+        const msAction=page.locator(game.actions).first();
+        await interact(page,msAction,mobile);
+        if(await page.locator('.ms-route-preview').count()){await page.locator('.ms-route-preview[data-ready=true]').waitFor();await interact(page,page.locator('.ms-decision-action[aria-pressed=true]').first(),mobile);}
         await waitSavedChanged(page,game.id,before);
         assert.equal(await page.locator('.ms-confirm-overlay').count(),0,'ordinary actions must not request confirmation');
       }else if(game.confirm){
@@ -687,6 +689,20 @@ async function journey(locale,mobile){
         assert.equal(await page.locator('.ms-decision-action').count(),2);
         assert.deepEqual(await page.locator('.ms-decision-action').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.distance))),[2,3]);
         assert.equal(await page.locator('.ms-actions [data-action="look-around"]').count(),0);
+        for(const [width,height] of [[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]]){
+          await page.setViewportSize({width,height});
+          await interact(page,page.locator('.ms-decision-action').first(),mobile);
+          await page.locator('.ms-route-preview[data-ready=true]').waitFor();
+          assert.deepEqual(await readSaved(page,game.id),fixture,'preview cannot mutate save');
+          assert.equal(await page.locator('.ms-route-stop.ms-destination').getAttribute('data-route-position'),'2');
+          assert.equal(await page.locator('.ms-route-stop.ms-hidden .ms-card-art').count(),0);
+          assert.ok(await page.locator('.ms-route-preview').evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&document.documentElement.scrollHeight<=innerHeight+2;}));
+          await page.screenshot({path:'ux-screenshots/ms-route-'+locale+'-'+(mobile?'touch':'desktop')+'-'+width+'x'+height+'.png'});
+          await page.locator('.ms-route-preview button').click();
+          await page.locator('.ms-route-preview').waitFor({state:'detached'});
+          assert.equal(await page.locator('.ms-route').evaluate(n=>n.scrollTop),0);
+        }
+        await page.setViewportSize({width:390,height:844});
         await msDrag(page.locator('.ms-top .ms-draggable').first(),page.locator('.ms-header h1'));
         await page.locator('.ms-drag-ghost').waitFor({state:'detached'});
         assert.deepEqual(await readSaved(page,game.id),fixture,'invalid drop must preserve saved state');

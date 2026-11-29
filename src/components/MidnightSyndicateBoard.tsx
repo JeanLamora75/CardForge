@@ -3,7 +3,7 @@ import { visibleMidnightNarrative } from "../application/midnight-narratives.ts"
 import { visibleMidnightArt } from "../application/midnight-card-art.ts";
 import type { Locale } from "../i18n/language.ts";
 import "./../midnight-syndicate.css";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createIndexedDbGameStorage } from "../adapters/indexeddb-game-storage.ts";
 import type { PersistentGameSession } from "../application/persistent-game-session.ts";
 import { makeMidnightSyndicateSummary } from "../application/game-results.ts";
@@ -35,6 +35,10 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const [blocked,setBlocked] = useState(false);
   const [error,setError] = useState("");
   const [preview,setPreview]=useState<number|null>(null);
+  const [routeStep,setRouteStep]=useState(0);
+  const [routeReady,setRouteReady]=useState(false);
+  const routeAnimation=useRef<number|null>(null);
+  const routeGeneration=useRef(0);
   const gesture=useRef<{pointer:number;card:PublicLoopCard;action:MidnightSyndicateAction;x:number;y:number;width:number;height:number;left:number;top:number;active:boolean}|null>(null);
   const [drag,setDrag]=useState<{card:PublicLoopCard;action:MidnightSyndicateAction;x:number;y:number;width:number;height:number;returning?:boolean;valid?:boolean}|null>(null);
   const suppressClick=useRef(false);
@@ -46,7 +50,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const mounted = useRef(false);
   const [movement,setMovement]=useState(0);
   const routeRef=useRef<HTMLElement>(null);
-  useEffect(()=>{if(movement&&routeRef.current)routeRef.current.scrollTop=0;},[movement]);
+  useEffect(()=>{if(movement&&routeRef.current)routeRef.current.scrollTo({top:0,behavior:"instant"});},[movement]);
   const [inspection,setInspection]=useState<"route"|"loot"|"evidence"|"menu"|"stats"|null>(null);
   const [page,setPage]=useState(0);
   const [confirmAbandon,setConfirmAbandon]=useState(false);
@@ -109,6 +113,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     if(!session.current||lock.current||busy||blocked||performance.now()-lastActionAt.current<300)return;
     const legal=inspectMidnightSyndicate(session.current.getState()).actions;
     if(!legal.some(a=>JSON.stringify(a)===JSON.stringify(command)))return;
+    cancelRoute();
     lastActionAt.current=performance.now();
     await run(async()=>{
       const before=inspectMidnightSyndicate(session.current!.getState());
@@ -143,7 +148,49 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const scene=ending?(summary?.outcome==="win"?"victory":ending.file??"dead-end"):null;
   const destination=preview!==null&&view?.deck.length?preview%view.deck.length:-1;
   const canMark=!busy&&!blocked&&!!view?.actions.some(a=>a.type==="mark-path");
-  useEffect(()=>{if(destination>=0){const target=routeRef.current?.querySelector(".ms-destination");if(target&&routeRef.current){const route=routeRef.current;const a=target.getBoundingClientRect(),z=route.getBoundingClientRect();if(a.bottom>z.bottom||a.top<z.top)route.scrollTop+=a.top-z.top;}}},[destination]);
+  const routeLength=view?.deck.length??0;
+  const destinationCard=destination>=0?view?.deck[destination]:undefined;
+  const destinationLabel=destinationCard?cardLabel(destinationCard,language):"";
+  const reducedMotion=()=>document.documentElement.dataset.motion==="off"||(document.documentElement.dataset.motion!=="on"&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function cancelRoute(){
+    routeGeneration.current++;
+    if(routeAnimation.current!==null){cancelAnimationFrame(routeAnimation.current);routeAnimation.current=null;}
+    setPreview(null);setRouteStep(0);setRouteReady(false);
+    routeRef.current?.scrollTo({top:0,behavior:"instant"});
+  }
+  useEffect(()=>{
+    if(preview===null||!routeLength)return;
+    const route=routeRef.current;if(!route)return;
+    const generation=++routeGeneration.current;
+    const distance=preview;
+    setRouteReady(false);setRouteStep(0);route.scrollTo({top:0,behavior:"instant"});
+    const showStep=(step:number)=>{
+      const node=route.querySelector<HTMLElement>('[data-route-position="'+(step%routeLength)+'"]');
+      if(node){const a=node.getBoundingClientRect(),z=route.getBoundingClientRect();route.scrollTo({top:Math.max(0,route.scrollTop+a.top-z.top-(z.height-a.height)/2),behavior:"instant"});}
+      setRouteStep(step);
+    };
+    if(reducedMotion()){showStep(distance);setRouteReady(true);return;}
+    const started=performance.now(),duration=Math.min(1900,Math.max(480,distance*180));
+    let previous=0;
+    const tick=(now:number)=>{
+      if(generation!==routeGeneration.current)return;
+      const elapsed=Math.min(1,(now-started)/duration),step=Math.min(distance,Math.floor(elapsed*distance));
+      if(step!==previous){previous=step;showStep(step);}
+      if(elapsed<1)routeAnimation.current=requestAnimationFrame(tick);
+      else{routeAnimation.current=null;setRouteReady(true);}
+    };
+    routeAnimation.current=requestAnimationFrame(tick);
+    return()=>{routeGeneration.current++;if(routeAnimation.current!==null){cancelAnimationFrame(routeAnimation.current);routeAnimation.current=null;}};
+  },[preview,routeLength]);
+  useEffect(()=>{if(inspection||detailCard||drag)cancelRoute();},[inspection,detailCard,drag]);
+  function selectRoute(action:MidnightSyndicateAction,distance:number){
+    if(busy||blocked||lock.current)return;
+    if(preview===distance){if(routeReady){cancelRoute();void apply(action);}return;}
+    playMidnightSound("button");setPreview(distance);
+  }
+  function routeKey(event:ReactKeyboardEvent<HTMLElement>){
+    if(event.key==="Escape"&&preview!==null){event.preventDefault();event.stopPropagation();cancelRoute();}
+  }
   const explorationActions=view?.actions.filter(a=>a.type==="look-around"||a.type==="explore")??[];
   const markLabel=tr("Marquer le chemin (Maj+Entrée)","Mark path (Shift+Enter)");
   const returnLabel=tr("Restituer la note (Maj+Entrée)","Return note (Shift+Enter)");
@@ -178,7 +225,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
     if(suppressClick.current){suppressClick.current=false;event.preventDefault();event.stopPropagation();}
   }
   return <section className="ms-board ms-immersive" aria-label="Plateau Midnight Syndicate" aria-busy={busy}
-    data-phase={terminal?"finished":"live"} data-drag={drag&&!drag.returning?drag.action.type:undefined} data-drop-valid={drag?.valid?"true":undefined} onPointerMove={moveDrag} onPointerUp={endDragEvent=>endDrag(endDragEvent)} onPointerCancel={event=>endDrag(event,true)} onLostPointerCapture={event=>endDrag(event,true)} onClickCapture={preventDragClick}>
+    data-phase={terminal?"finished":"live"} data-drag={drag&&!drag.returning?drag.action.type:undefined} data-drop-valid={drag?.valid?"true":undefined} onPointerMove={moveDrag} onPointerUp={endDragEvent=>endDrag(endDragEvent)} onPointerCancel={event=>endDrag(event,true)} onLostPointerCapture={event=>endDrag(event,true)} onClickCapture={preventDragClick} onKeyDown={routeKey}>
     {!terminal?<picture className="ms-board-picture" aria-hidden="true"><source media="(orientation: landscape)" srcSet={art("boards","landscape")}/><img src={art("boards","portrait")} alt=""/></picture>:null}
 
     {busy?<span className="ms-status ms-status-accessible" role="status" aria-live="polite">{tr("Chargement ou enregistrement…","Loading or saving…")}</span>:null}
@@ -193,11 +240,12 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       <div className="ms-mission-report"><h3>{tr("Rapport d’enquête","Investigation report")}</h3><div className="ms-report-grid">{([[tr("Preuves","Evidence"),evidence.length+"/4","aces"],[tr("Pistes","Leads"),leads.length,"loot"],[tr("Parcours","Route"),view.deck.length,"route"]] as const).map(([label,value,icon])=><div className="ms-report-metric" key={icon}><img src={art("hud","counter-"+icon)} alt=""/><strong>{value}</strong><span>{label}</span></div>)}</div>{summary?.outcome==="win"?<p>{tr("Score","Score")}: {summary.score}</p>:null}{tutorial?<p>{tr("Entraînement sans statistiques","Practice without statistics")}</p>:null}</div>
       <nav className="ms-ending-actions"><button className="ms-replay" type="button" disabled={busy||blocked} onClick={()=>void replay()}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/><span aria-hidden="true">↻</span><span>{initialDeadEnd?tr("Relancer l’enquête","Restart investigation"):tr("Rejouer","Play again")}</span></button>{!tutorial?<button type="button" onClick={()=>setInspection("stats")}><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span aria-hidden="true">▥</span><span>{tr("Statistiques","Statistics")}</span></button>:null}<button type="button" className={tutorial?"ms-return-only":""} onClick={()=>{playMidnightSound("button");onMissionExit?.();}}><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span aria-hidden="true">←</span><span>{tr("Retour","Back")}</span></button></nav>
     </div>:state?.outcome!=="abandoned"?<div className="ms-live-layout">
-      <aside ref={routeRef} className="ms-route" aria-label={tr("Parcours","Route")} tabIndex={0}>
-        {view.deck.map(card=><div key={card.position} className={"ms-route-stop"+(card.position===0?" ms-current":"")+(card.position===destination?" ms-destination":"")+(destination>=0&&card.position<destination?" ms-traversed":"")}><img className="ms-route-node" src={art("effects",card.position===0?"route-node-current":card.position===destination?"route-node-destination":"route-node-neutral")} alt=""/><Card card={card} language={language} compact onInspect={inspectCard} onPointerDown={card.position===0&&canMark?event=>beginDrag(event,card,{type:"mark-path"}):undefined} onTransfer={card.position===0&&canMark?()=>void apply({type:"mark-path"}):undefined} transferLabel={card.position===0&&canMark?markLabel:undefined}/><small data-i18n-ignore>{card.position===0?tr("Position actuelle","Current position"):card.position===destination?tr("Destination","Destination"):"#"+(card.position+1)}</small></div>)}
+      <aside ref={routeRef} data-preview={preview!==null?"true":undefined} className="ms-route" aria-label={tr("Parcours","Route")} tabIndex={0}>
+        {view.deck.map(card=><div key={card.position} data-route-position={card.position} className={"ms-route-stop"+(card.position===0?" ms-current":"")+(card.position===destination?" ms-destination":"")+(preview!==null&&card.position>0&&card.position<=Math.min(preview,routeLength-1)?" ms-traversed":"")+(preview!==null&&card.position===routeStep%routeLength?" ms-route-cursor":"")}><img className="ms-route-node" src={art("effects",card.position===0?"route-node-current":card.position===destination?"route-node-destination":"route-node-neutral")} alt=""/><Card card={card} language={language} compact onInspect={inspectCard} onPointerDown={card.position===0&&canMark?event=>beginDrag(event,card,{type:"mark-path"}):undefined} onTransfer={card.position===0&&canMark?()=>void apply({type:"mark-path"}):undefined} transferLabel={card.position===0&&canMark?markLabel:undefined}/><small data-i18n-ignore>{card.position===0?tr("Position actuelle","Current position"):card.position===destination?tr("Destination","Destination"):"#"+(card.position+1)}{preview!==null&&card.position>0&&card.position<=Math.min(preview,routeLength-1)?<span className="ms-route-number">+{card.position}</span>:null}</small></div>)}
       </aside>
       <section className="ms-exploration">
         <h3 ref={actionsHeading} tabIndex={-1} data-i18n-ignore><img className="ms-heading-skin" src={art("banners","exploration")} alt=""/><span>{tr("Exploration","Exploration")}</span></h3>
+        {preview!==null?<div className="ms-route-preview" data-i18n-ignore data-ready={routeReady} role="status"><div><strong>{tr("Trajet","Route")} +{preview} · {routeStep}/{preview}</strong><span>{tr("Destination","Destination")} : {destinationLabel}</span></div><button type="button" aria-label={tr("Annuler le trajet","Cancel route")} onClick={cancelRoute}>×</button></div>:hintsEnabled&&explorationActions.some(a=>a.type==="explore")?<p className="ms-route-tip" data-i18n-ignore>{tr("Choisissez un trajet, puis avancez.","Choose a route, then move.")}</p>:null}
         <div className="ms-top ms-decisions" key={movement} data-moved={movement>0}>{view.deck.slice(0,2).map(card=>{
           const item=visibleMidnightArt(card);
           const distance=typeof item?.value==="number"?item.value:null;
@@ -212,7 +260,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
               <img className="ms-decision-art" src={art("cards",item.file)} alt="" draggable={false}/>
             </button>:<div className="ms-decision-identity ms-hidden" aria-label={tr("Carte cachée","Hidden card")}><strong className="ms-decision-medallion">?</strong><img className="ms-decision-art ms-decision-back" src={art("cards","back")} alt="" draggable={false}/></div>}
             <div className="ms-decision-copy"><strong>{item?item[language]:tr("Lieu inconnu","Unknown location")}</strong>{item?<p className="ms-narrative">{visibleMidnightNarrative(card,language)}</p>:null}</div>
-            {action&&distance!==null?<button type="button" className="ms-decision-action" data-action="explore" data-distance={distance} disabled={busy||blocked||!!drag} onPointerEnter={()=>setPreview(distance)} onPointerLeave={()=>setPreview(null)} onFocus={()=>setPreview(distance)} onBlur={()=>setPreview(null)} onClick={()=>void apply(action)}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Avancer +","Advance +")}{distance}</button>:<div className="ms-decision-effect"><strong>{kind==="green"?tr("Preuve repérée","Evidence spotted"):kind==="burgundy"?tr("Danger","Danger"):kind==="neutral"?tr("Exfiltration","Extraction"):null}</strong><span>{effect}</span></div>}
+            {action&&distance!==null?<button type="button" className="ms-decision-action" data-action="explore" data-distance={distance} disabled={busy||blocked||!!drag} aria-pressed={preview===distance} aria-disabled={preview===distance&&!routeReady} onClick={()=>selectRoute(action,distance)}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{preview===distance?(routeReady?tr("Avancer +","Advance +"):tr("Trajet +","Route +")):tr("Voir trajet +","View route +")}{distance}</button>:<div className="ms-decision-effect"><strong>{kind==="green"?tr("Preuve repérée","Evidence spotted"):kind==="burgundy"?tr("Danger","Danger"):kind==="neutral"?tr("Exfiltration","Extraction"):null}</strong><span>{effect}</span></div>}
           </article>;
         })}</div>
         {explorationActions.some(a=>a.type==="look-around")?<div className="ms-actions"><button type="button" data-action="look-around" className="secondary-action" disabled={busy||blocked||!!drag} onClick={()=>void apply({type:"look-around"})}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/>{tr("Observer","Observe")}</button></div>:null}
