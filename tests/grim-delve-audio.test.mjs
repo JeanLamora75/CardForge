@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {grimAudioFiles,grimActionSounds} from "../src/application/grim-delve-audio.ts";
+import {statisticsOverview} from "../src/application/statistics-overview.ts";
+test("Grim Delve audio catalog matches all 20 files",()=>{const m=JSON.parse(readFileSync("docs/assets/grim-delve/audio-v1/manifest.json","utf8"));assert.deepEqual(Object.values(grimAudioFiles).map(p=>"public/assets/audio/grim-delve/"+p+".ogg").sort(),m.files.map(f=>f.path).sort());});
+test("Grim Delve sounds follow accepted state transitions",()=>{const before={outcome:"in-progress",damages:Array(5),attacks:[]};assert.deepEqual(grimActionSounds({type:"discard",cardId:"hearts-2"},before,{...before,damages:Array(6)}),["damage","warning"]);assert.deepEqual(grimActionSounds({type:"trigger-attack",cardId:"joker-1",monsterId:"spades-13"},before,before),["joker","attack","defeated"]);assert.deepEqual(grimActionSounds({type:"trigger-attack",cardId:"joker-1",monsterId:"spades-13"},before,{...before,outcome:"win"}),["victory"]);assert.deepEqual(grimActionSounds({type:"place-power",cardId:"hearts-8",monsterId:"spades-13"},before,{...before,attacks:[{monsterId:"spades-13",powers:[{},{}]}]}),["place","ready"]);});
+test("sanctuary excludes abandonment from victory rate",()=>{const s=statisticsOverview({gameId:"clear-the-dungeon",played:42,won:24,lost:15,abandoned:3});assert.equal(s.total,42);assert.equal(s.rate,24/39);assert.equal(statisticsOverview(null).rate,null);assert.equal(statisticsOverview({gameId:"clear-the-dungeon",played:3,won:0,lost:0,abandoned:3}).rate,null);});
