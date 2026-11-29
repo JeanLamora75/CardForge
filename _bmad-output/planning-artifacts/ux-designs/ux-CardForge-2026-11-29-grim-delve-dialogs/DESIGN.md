@@ -1,0 +1,7 @@
+# Grim Delve — Confirmations thématiques
+29 novembre 2026. GD-DIALOG-01 à 26 validées par le porteur. Implémentation publiée, recette non confirmée.
+01–14 : dialogue commun, cuir, bouton doré, avertissement, aperçu des cartes, cœurs avant/après, danger et libellés adaptés. Les défausses multiples sont plafonnées au septième dégât conformément au moteur ; seules les cartes effectivement défaussées sont affichées. Bouton destructif stylisé CSS.
+15–17 : sons existants, préférence animations, aucune confirmation individuelle avant six dégâts ; confirmation défausse de main et seuils 6/7. Autres actions inchangées.
+18–21 : abandon explicite, recommencement en entraînement, FR/EN, composant partagé. Retour simple au menu conserve la partie. Abandon normal enregistré via transaction terminale existante et état terminal validé, sans score ; nouvelle expédition possible. En entraînement, réinitialisation sans écriture durable. Le bouton de nouvelle expédition après résultat reste immédiat (aucune progression active à perdre).
+22–25 : huit résolutions, absence de scroll, recette Jouer/Apprendre, annulation, focus, Escape, audio, statistiques et reprise après abandon à vérifier. Tests unitaires ajoutés pour prévision contre moteur et état abandonné ; non exécutés. Revue Mary statique uniquement. Murat : CI et recette navigateur non confirmées.
+26 : ce document. Aucun nouvel asset ni uv. Adaptation technique : élargissement ciblé de l'abandon persistant à Grim Delve et validation de l'état abandonné ; règles de combat inchangées.
