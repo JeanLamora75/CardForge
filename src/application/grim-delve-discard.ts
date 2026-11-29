@@ -3,5 +3,5 @@ export function grimDiscardPreview(state:Pick<GrimDelveState,"hand"|"damages">,a
  const damage=state.damages.length;
  const ids=action.type==="discard"?state.hand.filter(id=>id===action.cardId):action.type==="discard-remaining"?state.hand.slice(0,Math.max(0,7-damage)):[];
  const after=damage+ids.length;
- return {ids,damage,after,confirm:ids.length>0&&(action.type==="discard-remaining"||after>=6),danger:after>=7?"fatal":after===6?"critical":after>=5?"danger":"normal"};
+ return {ids,damage,after,confirm:ids.length>0&&after>=6,danger:after>=7?"fatal":after===6?"critical":after>=5?"danger":"normal"};
 }
