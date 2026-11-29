@@ -12,7 +12,7 @@ type StoreName = typeof SESSIONS | typeof RESULTS | typeof STATISTICS;
 export function createIndexedDbGameStorage(options: {
   name?: string;
   factory?: IDBFactory;
-} = {}): LocalGameStorage {
+} = {}): LocalGameStorage & { readResultsForGame(gameId: string): Promise<GameResult[]> } {
   const name = options.name ?? 'cardforge';
   const factory = options.factory ?? globalThis.indexedDB;
   if (!factory) throw new LocalStorageError('unavailable', 'IndexedDB is not available');
@@ -64,6 +64,28 @@ export function createIndexedDbGameStorage(options: {
   }
 
   return {
+    async readResultsForGame(gameId: string): Promise<GameResult[]> {
+      const db=await open();
+      try {
+        return await new Promise<GameResult[]>((resolve,reject)=>{
+          const tx=db.transaction(RESULTS,"readonly");
+          const matches: GameResult[]=[];
+          tx.oncomplete=()=>resolve(matches);
+          tx.onabort=()=>reject(new LocalStorageError("read-failed","Local history read aborted",{cause:tx.error}));
+          const request=tx.objectStore(RESULTS).openCursor();
+          request.onsuccess=()=>{
+            const cursor=request.result;
+            if(!cursor)return;
+            const result=cursor.value as GameResult;
+            if(result?.gameId===gameId)matches.push(result);
+            cursor.continue();
+          };
+        });
+      } catch(cause) {
+        if(cause instanceof LocalStorageError)throw cause;
+        throw new LocalStorageError("read-failed","Local history read failed",{cause});
+      } finally {db.close();}
+    },
     readGame: <State>(gameId: string) => read<SavedGame<State>>(SESSIONS, gameId),
     readResult: (id: string) => read<GameResult>(RESULTS, id),
     readStatistics: (gameId: string) => read<GameStatistics>(STATISTICS, gameId),

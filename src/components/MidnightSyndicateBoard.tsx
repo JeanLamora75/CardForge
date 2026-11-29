@@ -9,8 +9,7 @@ import type { NewGameChoice } from "../application/new-game-choice.ts";
 import { makeMidnightSyndicateSummary } from "../application/game-results.ts";
 import { inspectMidnightSyndicate, type MidnightSyndicateState, type MidnightSyndicateAction, type PublicLoopCard } from "../games/loot-the-loop/engine.ts";
 import { startMidnightSyndicate, resumeMidnightSyndicate, getMidnightSyndicateNewGameChoice, confirmMidnightSyndicateNewGame, practiceMidnightSyndicate } from "../games/loot-the-loop/persistence.ts";
-import { GameStatisticsPanel } from "./GameResultPanel";
-import type { GameStatistics } from "../ports/local-storage.ts";
+import MidnightSyndicateStatistics from "./MidnightSyndicateStatistics.tsx";
 import { midnightEnding } from "../application/midnight-ending.ts";
 type Session = Pick<PersistentGameSession<MidnightSyndicateState, MidnightSyndicateAction>, 'getState' | 'dispatch'>;
 const setup = () => ({seed:crypto.getRandomValues(new Uint32Array(1))[0]});
@@ -123,9 +122,6 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const tr=(fr:string,en:string)=>language==="en"?en:fr;
   const ending=summary&&state?midnightEnding(summary.outcome,state.lossCause??null,language):null;
   const scene=ending?(summary?.outcome==="win"?"victory":ending.file??"dead-end"):null;
-  const [statistics,setStatistics]=useState<GameStatistics|null>(null);
-  const [statsError,setStatsError]=useState(false);
-  useEffect(()=>{if(inspection!=="stats"||tutorial)return;let live=true;setStatsError(false);void createIndexedDbGameStorage().readStatistics("loot-the-loop").then(s=>{if(live)setStatistics(s??null);}).catch(()=>{if(live)setStatsError(true);});return()=>{live=false;};},[inspection,tutorial]);
   const destination=preview!==null&&view?.deck.length?preview%view.deck.length:-1;
   const canMark=!busy&&!blocked&&!replacement&&!!view?.actions.some(a=>a.type==="mark-path");
   useEffect(()=>{if(destination>=0){const target=routeRef.current?.querySelector(".ms-destination");if(target&&routeRef.current){const route=routeRef.current;const a=target.getBoundingClientRect(),z=route.getBoundingClientRect();if(a.bottom>z.bottom||a.top<z.top)route.scrollTop+=a.top-z.top;}}},[destination]);
@@ -219,9 +215,9 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       <button className="secondary-action" disabled={busy} onClick={()=>{setPreview(null);setReplacement(null);actionsHeading.current?.focus();}}>Annuler</button>
     </div></div>:null}
     {drag?<div className={"ms-drag-ghost"+(drag.returning?" ms-drag-return":"")} aria-hidden="true" style={{left:drag.x,top:drag.y,width:drag.width,height:drag.height}}><Card card={drag.card} language={language}/></div>:null}
-    <dialog ref={dialog} className="ms-inspect-dialog" onClose={()=>setInspection(null)} onCancel={()=>setInspection(null)} aria-label={inspection==="menu"?tr("Menu du jeu","Game menu"):inspection==="loot"?tr("Butin","Loot"):tr("Parcours","Route")}>
-      <button type="button" onClick={()=>setInspection(null)} data-i18n-ignore>{tr("Fermer","Close")}</button>
-      {inspection==="stats"?<div><h2>{tr("Statistiques","Statistics")}</h2>{statsError?<p role="alert">{tr("Statistiques indisponibles","Statistics unavailable")}</p>:<GameStatisticsPanel statistics={statistics}/>}</div>:inspection==="menu"?<button type="button" disabled={busy} onClick={()=>{setInspection(null);void chooseReplacement();}}>{tr("Nouvelle partie","New game")}</button>:<div className="ms-inspection">{(inspection==="loot"?view.loot:view.deck).map(card=><Card key={card.position} card={card} language={language} onInspect={inspectCard}/>)}</div>}
+    <dialog ref={dialog} className={"ms-inspect-dialog"+(inspection==="stats"?" msc-dialog":"")} onClose={()=>setInspection(null)} onCancel={()=>setInspection(null)} aria-label={inspection==="stats"?tr("Statistiques","Statistics"):inspection==="menu"?tr("Menu du jeu","Game menu"):inspection==="loot"?tr("Butin","Loot"):tr("Parcours","Route")}>
+      {inspection!=="stats"?<button type="button" onClick={()=>setInspection(null)} data-i18n-ignore>{tr("Fermer","Close")}</button>:null}
+      {inspection==="stats"?<MidnightSyndicateStatistics language={language} embedded onBack={()=>setInspection(null)}/>:inspection==="menu"?<button type="button" disabled={busy} onClick={()=>{setInspection(null);void chooseReplacement();}}>{tr("Nouvelle partie","New game")}</button>:<div className="ms-inspection">{(inspection==="loot"?view.loot:view.deck).map(card=><Card key={card.position} card={card} language={language} onInspect={inspectCard}/>)}</div>}
     </dialog>
     <dialog ref={cardDialog} className="ms-card-dialog" onClose={()=>setDetailCard(null)} aria-label={detailCard?cardLabel(detailCard,language):tr("Carte","Card")}><button type="button" onClick={()=>setDetailCard(null)} data-i18n-ignore>{tr("Fermer","Close")}</button>{detailCard?<><Card card={detailCard} language={language}/><p className="ms-inspect-narrative" data-i18n-ignore>{visibleMidnightNarrative(detailCard,language)}</p></>:null}</dialog></>:null}
   </section>;

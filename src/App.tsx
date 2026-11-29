@@ -27,6 +27,7 @@ const GrimDelveRulebook = lazy(() => import("./components/GrimDelveRulebook.tsx"
 const MidnightSyndicateRulebook = lazy(() => import("./components/MidnightSyndicateRulebook.tsx"));
 const SkydeckRulebook = lazy(() => import("./components/SkydeckRulebook.tsx"));
 const ThunderfighterStatistics = lazy(() => import("./components/ThunderfighterStatistics.tsx"));
+const MidnightSyndicateStatistics = lazy(() => import("./components/MidnightSyndicateStatistics.tsx"));
 const SkydeckStatistics = lazy(() => import("./components/SkydeckStatistics.tsx"));
 const RegicideLearning = lazy(() => import("./components/RegicideLearning.tsx"));
 const RegicideRulebook = lazy(() => import("./components/RegicideRulebook.tsx"));
@@ -117,6 +118,7 @@ function GameDetail({
   const immersiveCommand = thunderCommand || grimCommand || msCommand || skyCommand;
 
   if(game.id==="gridcannon"&&section==="statistics")return <ThunderfighterStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
+  if(game.id==="loot-the-loop"&&section==="statistics")return <MidnightSyndicateStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="card-capture"&&section==="statistics")return <SkydeckStatistics language={language} statistics={progress.statistics} pending={statisticsPending} error={statisticsError} onBack={onBack} onSettings={onSettings}/>;
   if(game.id==="clear-the-dungeon"&&section==="rules")return <GrimDelveRulebook language={language} onBack={onBack}/>;
   if(game.id==="gridcannon"&&section==="rules")return <ThunderfighterRulebook language={language} onBack={onBack}/>;
@@ -267,6 +269,7 @@ export default function App() {
   const settingsSurface=route.page==="settings"||route.page==="about";
   const thunderSurface=route.page==="game"&&route.gameId==="gridcannon"&&(route.section==="board"||route.section==="rules"||route.section==="statistics");
   const msSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="board";
+  const msStatsSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="statistics";
   const msManualSurface=route.page==="game"&&route.gameId==="loot-the-loop"&&route.section==="rules";
   const grimManualSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="rules";
   const grimSurface=route.page==="game"&&route.gameId==="clear-the-dungeon"&&route.section==="board";
@@ -274,10 +277,10 @@ export default function App() {
   const currentGame = route.page === "game" ? games.find(game => game.id === route.gameId) : undefined;
 
   return (
-    <main ref={surfaceRef} className={`shell ${immersive?"forge-full":route.page==="catalog"?"forge-home":settingsSurface?"forge-settings-surface":thunderSurface?"thunder-command-surface":msManualSurface?"msm-surface":grimManualSurface?"gdm-surface":grimSurface?"grim-command-surface":msSurface?"ms-command-surface":skySurface?"sd-command-surface":""}`}>
+    <main ref={surfaceRef} className={`shell ${immersive?"forge-full":route.page==="catalog"?"forge-home":settingsSurface?"forge-settings-surface":thunderSurface?"thunder-command-surface":msStatsSurface?"msc-surface":msManualSurface?"msm-surface":grimManualSurface?"gdm-surface":grimSurface?"grim-command-surface":msSurface?"ms-command-surface":skySurface?"sd-command-surface":""}`}>
       {route.page==="catalog"||settingsSurface?<WorldBackdrop slug="cardforge"/>:null}
       {skySurface?<picture className="sd-deck-backdrop" aria-hidden="true"><source media="(orientation:landscape)" srcSet={import.meta.env.BASE_URL+"art/boards/skydeck/landscape.webp"}/><img src={import.meta.env.BASE_URL+"art/boards/skydeck/portrait.webp"} alt="" draggable={false}/></picture>:null}
-      {!immersive&&!thunderSurface&&!grimSurface&&!grimManualSurface&&!msManualSurface&&!msSurface&&!skySurface?<header className={route.page==="catalog"?"topbar forge-gallery-header":settingsSurface?"topbar forge-settings-header":"topbar"}>
+      {!immersive&&!thunderSurface&&!grimSurface&&!grimManualSurface&&!msManualSurface&&!msStatsSurface&&!msSurface&&!skySurface?<header className={route.page==="catalog"?"topbar forge-gallery-header":settingsSurface?"topbar forge-settings-header":"topbar"}>
         <button ref={brandRef} className="brand" type="button" onClick={() => navigate(HOME)}
           aria-label="CardForge, retour au catalogue">
           {route.page==="catalog"||settingsSurface?<WorldLogo slug="cardforge" title="CardForge"/>:<><span className="brand-icon" aria-hidden="true">♠</span> CardForge</>}
@@ -286,7 +289,7 @@ export default function App() {
       </header>:null}
       {settingsSaveFailed ? <p className="storage-warning" role="status" data-i18n-ignore>{language==="en"?"Your settings work for this session but could not be saved.":"Vos réglages s’appliquent pour cette session, mais n’ont pas pu être enregistrés."}</p> : null}
       {languageSaveFailed ? <p className="storage-warning" role="status" data-i18n-ignore>{language==="en"?"Your chosen language could not be saved for next time.":"Votre langue n’a pas pu être mémorisée pour la prochaine session."}</p> : null}
-      {error && !(route.page==="game"&&(route.gameId==="card-capture"||route.gameId==="gridcannon")&&route.section==="statistics") ? <p className="storage-warning" role="alert">{error}</p> : null}
+      {error && !(route.page==="game"&&(route.gameId==="card-capture"||route.gameId==="gridcannon"||route.gameId==="loot-the-loop")&&route.section==="statistics") ? <p className="storage-warning" role="alert">{error}</p> : null}
       <OfflineReadiness language={language} />
       {route.page === "about" ? <CreditsPage language={language} onBack={()=>navigate({page:"settings"})} /> :
       route.page === "settings" ? <Settings onBack={back} onCredits={()=>navigate({page:"about"})} language={language} onLanguageChange={selectLanguage} preferences={preferences} onPreferencesChange={changePreferences} /> :

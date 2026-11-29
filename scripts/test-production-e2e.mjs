@@ -1256,6 +1256,35 @@ async function thunderfighterStatisticsScreens(){
  console.log("Thunderfighter statistics: 8 scenarios, 8 viewports, FR/EN, offline and read-only navigation");
 }
 
+async function midnightStatisticsScreens(){
+ const sizes=[[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]];
+ for(const locale of ["fr","en"]){
+  const context=await browser.newContext({locale:locale==="fr"?"fr-FR":"en-US",viewport:{width:390,height:844}});
+  try{
+   await context.addInitScript(lang=>localStorage.setItem("cardforge.language.v1",lang),locale);
+   const page=await context.newPage();await page.goto(HOST+"#game/loot-the-loop/statistics");await page.locator(".msc-edition").waitFor();
+   assert.equal(await page.locator('[data-stat="rate"]').textContent(),"—");
+   await page.evaluate(async()=>{
+    const db=await new Promise((resolve,reject)=>{const r=indexedDB.open("cardforge",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+    try{await new Promise((resolve,reject)=>{const tx=db.transaction(["statistics","results"],"readwrite");
+     tx.objectStore("statistics").put({gameId:"loot-the-loop",played:48,won:26,lost:17,abandoned:5});
+     tx.objectStore("results").put({id:'["loot-the-loop","fixture"]',gameId:"loot-the-loop",sessionId:"fixture",outcome:"win",score:12});
+     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}
+   });
+   await page.reload();await page.locator(".msc-edition[data-edition='5']").waitFor();await page.waitForFunction(()=>document.querySelector('.msc-record [data-stat="best"]')?.textContent==="12");
+   assert.equal(await page.locator('[data-stat="rate"]').textContent(),locale==="fr"?"60,5 %":"60.5 %");
+   for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});await page.evaluate(()=>document.fonts.ready);
+    await page.locator(".msc-chronicle img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+    const layout=await page.locator(".msc-paper").evaluate(el=>({extra:el.scrollHeight-el.clientHeight,width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,bottom:el.getBoundingClientRect().bottom}));
+    assert.ok(layout.extra<=1&&layout.width<=width+1&&layout.height<=height+1&&layout.bottom<=height+1,JSON.stringify({locale,width,height,layout}));
+   }
+   await ready(page);await context.setOffline(true);await page.reload();await page.locator(".msc-edition").waitFor();await page.waitForFunction(()=>document.querySelector('.msc-record [data-stat="best"]')?.textContent==="12");
+   await page.getByRole("button",{name:locale==="fr"?"Retour à Midnight Syndicate":"Back to Midnight Syndicate"}).click();await page.locator('.forge-menu[data-world="midnight-syndicate"]').waitFor();
+  }finally{await context.close();}
+ }
+}
+
 async function coldOfflineGameChunks(){
  const context=await browser.newContext({locale:"fr-FR",viewport:{width:390,height:844},reducedMotion:"reduce"});
  try{
@@ -1360,6 +1389,7 @@ try{
   await coldOfflineGameChunks();
   await skydeckStatisticsScreens();
   await thunderfighterStatisticsScreens();
+  await midnightStatisticsScreens();
   await skydeckLearningParity();
   await immersiveScreens();
   await stalePreviewRecovery();
