@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import type {Locale} from "../i18n/language.ts";
 import {grimCardView,grimCardBack} from "../application/grim-delve-art.ts";
 import {grimManualChapters,grimManualPages} from "../application/grim-delve-manual.ts";
+import {playGrimSound,setGrimReading} from "../application/grim-delve-audio.ts";
 import "./GrimDelveRulebook.css";
 const art=(path:string)=>import.meta.env.BASE_URL+"art/"+path;
 const manual=(path:string)=>import.meta.env.BASE_URL+"assets/manual/grim-delve/"+path+".png";
@@ -25,13 +26,15 @@ export default function GrimDelveRulebook({language,onBack,embedded=false}:{lang
  const heading=useRef<HTMLHeadingElement>(null);
  const page=grimManualPages[index];
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[index,tocPart]);
- function contents(){setIndex(-1);setTocPart(0);}
+ useEffect(()=>{if(embedded){setGrimReading(true);return ()=>setGrimReading(false);}},[embedded]);
+ function turn(next:number){playGrimSound("page");setIndex(next);}
+ function contents(){turn(-1);setTocPart(0);}
  return <article className={"gdm-book"+(embedded?" gdm-embedded":"")} data-i18n-ignore aria-label={t("Le Grimoire des profondeurs","The Grimoire of the Depths")} style={{backgroundImage:"url("+manual("leather-texture")+")"}}>
  <header className="gdm-header">{onBack?<button type="button" onClick={onBack} aria-label={t("Retour","Back")}>←</button>:null}<img src={art("logos/grim-delve/board.webp")} alt="Grim Delve"/></header>
  <section className="gdm-paper" style={{backgroundImage:"url("+manual("page-frame")+"), url("+manual("parchment-texture")+")"}}>
- {page?<><div className="gdm-chapter">{t("Chapitre","Chapter")} {page[0]} / 8 · {grimManualChapters[page[0]-1][fr?0:1]}</div><h2 ref={heading} tabIndex={-1}>{page[fr?1:2]}</h2><div className="gdm-page-body"><Visual kind={page[5]} language={language}/><p>{page[fr?3:4]}</p></div><div className="gdm-page-no">{index+1} / {grimManualPages.length}</div></>:<><h2 ref={heading} tabIndex={-1}>{t("Le Grimoire des profondeurs","The Grimoire of the Depths")}</h2><nav className="gdm-toc" aria-label={t("Sommaire","Contents")}>{grimManualChapters.slice(tocPart*4,tocPart*4+4).map((c,i)=>{const n=tocPart*4+i;return <button key={n} type="button" onClick={()=>setIndex(grimManualPages.findIndex(p=>p[0]===n+1))}><b>{["I","II","III","IV","V","VI","VII","VIII"][n]}</b><span>{c[fr?0:1]}</span><span aria-hidden="true">›</span></button>;})}</nav><div className="gdm-toc-nav"><button type="button" disabled={tocPart===0} onClick={()=>setTocPart(0)}>‹</button><span>{t("Sommaire","Contents")} {tocPart+1}/2</span><button type="button" disabled={tocPart===1} onClick={()=>setTocPart(1)}>›</button></div></>}
+ {page?<><div className="gdm-chapter">{t("Chapitre","Chapter")} {page[0]} / 8 · {grimManualChapters[page[0]-1][fr?0:1]}</div><h2 ref={heading} tabIndex={-1}>{page[fr?1:2]}</h2><div className="gdm-page-body"><Visual kind={page[5]} language={language}/><p>{page[fr?3:4]}</p></div><div className="gdm-page-no">{index+1} / {grimManualPages.length}</div></>:<><h2 ref={heading} tabIndex={-1}>{t("Le Grimoire des profondeurs","The Grimoire of the Depths")}</h2><nav className="gdm-toc" aria-label={t("Sommaire","Contents")}>{grimManualChapters.slice(tocPart*4,tocPart*4+4).map((c,i)=>{const n=tocPart*4+i;return <button key={n} type="button" onClick={()=>turn(grimManualPages.findIndex(p=>p[0]===n+1))}><b>{["I","II","III","IV","V","VI","VII","VIII"][n]}</b><span>{c[fr?0:1]}</span><span aria-hidden="true">›</span></button>;})}</nav><div className="gdm-toc-nav"><button type="button" disabled={tocPart===0} onClick={()=>{playGrimSound("page");setTocPart(0);}}>‹</button><span>{t("Sommaire","Contents")} {tocPart+1}/2</span><button type="button" disabled={tocPart===1} onClick={()=>{playGrimSound("page");setTocPart(1);}}>›</button></div></>}
  </section>
- {page?<nav className="gdm-nav" aria-label={t("Pages","Pages")}><button type="button" disabled={index===0} onClick={()=>setIndex(i=>i-1)}>{t("Précédent","Previous")}</button><button type="button" onClick={contents}>{t("Sommaire","Contents")}</button><button type="button" disabled={index===grimManualPages.length-1} onClick={()=>setIndex(i=>i+1)}>{t("Suivant","Next")}</button></nav>:null}
+ {page?<nav className="gdm-nav" aria-label={t("Pages","Pages")}><button type="button" disabled={index===0} onClick={()=>turn(index-1)}>{t("Précédent","Previous")}</button><button type="button" onClick={contents}>{t("Sommaire","Contents")}</button><button type="button" disabled={index===grimManualPages.length-1} onClick={()=>turn(index+1)}>{t("Suivant","Next")}</button></nav>:null}
  <footer>{t("D’après","Based on")} Clear the Dungeon Classic 1.1.0 · Mark S. Ball</footer>
  </article>;
 }
