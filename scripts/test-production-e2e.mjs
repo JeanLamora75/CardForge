@@ -716,6 +716,14 @@ async function journey(locale,mobile){
         assert.equal(await page.locator('.ms-actions [data-action="look-around"]').count(),0);
         for(const [width,height] of [[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]]){
           await page.setViewportSize({width,height});
+          await page.locator('.ms-advance-car').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+          for(const selector of ['.ms-decision-identity','.ms-decision-title','.ms-decision-copy>.ms-panel-icon','.ms-narrative']){
+            const boxes=await page.locator(selector).evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.top,r.bottom];}));
+            assert.equal(boxes.length,2);
+            assert.ok(boxes[0].every((x,i)=>Math.abs(x-boxes[1][i])<=1)||selector==='.ms-decision-title'||selector==='.ms-narrative','shared row bounds '+selector);
+            assert.ok(Math.abs(boxes[0][0]-boxes[1][0])<=1,'shared row start '+selector);
+          }
+          await page.screenshot({path:'ux-screenshots/ms-panel-aligned-'+locale+'-'+(mobile?'touch':'desktop')+'-'+width+'x'+height+'.png'});
           await interact(page,page.locator('.ms-route-action').first(),mobile);
           await page.locator('.ms-route-preview[data-ready=true]').waitFor();
           assert.deepEqual(await readSaved(page,game.id),fixture,'preview cannot mutate save');

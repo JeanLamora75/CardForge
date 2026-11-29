@@ -15,7 +15,7 @@ function offlineBuild(): Plugin {
       }));
       const art = readdirSync("public/art", {recursive:true,encoding:"utf8"}).filter(p=>p.endsWith(".webp")).map(p=>"art/"+p.replaceAll("\\","/"));
       for(const path of art) files.push({path,content:createHash("sha256").update(readFileSync("public/"+path)).digest("hex")});
-      const originals = readdirSync("public/assets", {recursive:true,encoding:"utf8"}).filter(p=>p.endsWith(".png") || (/^hud[\\/]thunderfighter[\\/]v2[\\/]/.test(p) && p.endsWith(".webp"))).map(p=>"assets/"+p.replaceAll("\\","/")).filter(p=>/^assets\/(worlds|worlds-landscape|logos|covers|buttons|effects|banners|boards|hud|icons|frames|ornaments|cards|statistics)\//.test(p));
+      const originals = readdirSync("public/assets", {recursive:true,encoding:"utf8"}).filter(p=>p.endsWith(".png") || p.replaceAll("\\","/")==="icons/midnight-syndicate/advance-car.webp" || (/^hud[\\/]thunderfighter[\\/]v2[\\/]/.test(p) && p.endsWith(".webp"))).map(p=>"assets/"+p.replaceAll("\\","/")).filter(p=>/^assets\/(worlds|worlds-landscape|logos|covers|buttons|effects|banners|boards|hud|icons|frames|ornaments|cards|statistics)\//.test(p));
       for(const path of originals) files.push({path,content:createHash("sha256").update(readFileSync("public/"+path)).digest("hex")});
       const manual = readdirSync("public/assets/manual",{recursive:true,encoding:"utf8"}).filter(p=>/\.(png|svg)$/.test(p)).map(p=>"assets/manual/"+p.replaceAll("\\","/"));
       for(const path of manual)files.push({path,content:createHash("sha256").update(readFileSync("public/"+path)).digest("hex")});

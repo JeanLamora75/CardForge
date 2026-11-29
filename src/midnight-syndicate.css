@@ -254,3 +254,17 @@
 .ms-panel-buttons button:focus-visible{outline:2px solid #ffe4a7;outline-offset:-2px}
 .ms-panel-buttons button:disabled{opacity:.5}
 @media(max-width:360px),(max-height:430px) and (orientation:landscape){.ms-command-page .ms-play-niche .ms-decision{padding:2px;gap:2px}.ms-command-page .ms-decision-copy strong{font-size:.78rem}.ms-command-page .ms-decision-copy .ms-narrative{font-size:.64rem;line-height:1.08}.ms-panel-buttons{gap:2px}.ms-panel-buttons button span{font-size:.62rem}.ms-panel-buttons .ms-panel-icon{height:14px}.ms-destination-info{font-size:.61rem;padding:2px}.ms-decision-position{padding:1px}}
+
+/* MS-CARDPANEL-101–120: common row tracks, identical image geometry. */
+.ms-command-page .ms-play-niche .ms-decisions{grid-template-rows:auto minmax(0,1fr) auto auto auto auto;row-gap:clamp(2px,.5dvh,5px)}
+.ms-command-page .ms-play-niche .ms-decision{grid-row:1/-1;grid-template-rows:subgrid;row-gap:inherit;align-items:stretch}
+.ms-command-page .ms-play-niche .ms-decision-copy{display:grid;grid-row:span 3;grid-template-rows:subgrid;gap:inherit;align-items:start}
+.ms-command-page .ms-play-niche .ms-decision-copy strong{align-self:start}
+.ms-command-page .ms-play-niche .ms-decision-identity{min-height:0;align-self:stretch;position:relative}
+.ms-command-page .ms-play-niche .ms-decision-identity .ms-decision-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.ms-command-page .ms-play-niche .ms-decision[data-kind=green] .ms-decision-identity .ms-decision-art{object-fit:cover}
+.ms-command-page .ms-play-niche .ms-decision-identity .ms-decision-back{object-fit:contain}
+.ms-command-page .ms-play-niche .ms-panel-command,.ms-command-page .ms-play-niche .ms-decision-effect{align-self:stretch}
+.ms-command-page .ms-panel-buttons .ms-advance-car{display:block;width:96%;height:clamp(19px,3.8dvh,42px);object-fit:contain;pointer-events:none}
+.ms-command-page .ms-panel-buttons .ms-panel-icon-search{height:clamp(19px,3.8dvh,38px);width:auto}
+@media(max-width:360px),(orientation:landscape) and (max-height:430px){.ms-command-page .ms-panel-buttons .ms-advance-car,.ms-command-page .ms-panel-buttons .ms-panel-icon-search{height:18px}}
