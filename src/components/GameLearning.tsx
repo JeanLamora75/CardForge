@@ -5,6 +5,7 @@ import {playMidnightSound,setMidnightReading} from "../application/midnight-audi
 import {playGrimSound} from "../application/grim-delve-audio.ts";
 import type { GrimHelpStatus } from "./GrimDelveBoard.tsx";
 import type { SkydeckManualPage } from "./SkydeckRulebook.tsx";
+import GrimDelveConfirm from "./GrimDelveConfirm.tsx";
 import RouteLoading from "./RouteLoading.tsx";
 import type {Locale} from "../i18n/language.ts";
 
@@ -40,6 +41,7 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
   const [showRules, setShowRules] = useState(false);
   const [skyPage,setSkyPage]=useState<SkydeckManualPage>("mission");
   const [tutorialRun, setTutorialRun] = useState(0);
+  const [grimRestart,setGrimRestart]=useState(false);
   const [saveWarning, setSaveWarning] = useState(false);
   const [grimHelpStatus,setGrimHelpStatus]=useState<GrimHelpStatus>({placements:0,triggers:0,returns:0});
   const name = names[gameId];
@@ -66,7 +68,7 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
         <button className="secondary-action" type="button" onClick={() => {choose(mode === "learn" ? "play" : "learn");if(immersiveBoard)onCloseThunderHelp?.();}}>
           {mode === "learn" ? "Jouer librement" : gameId==="gridcannon"?"Tutoriel":"Relancer le tutoriel"}
         </button>
-        {mode === "learn" ? <button className="secondary-action" type="button" onClick={() => {setTutorialRun(v => v + 1);if(immersiveBoard)onCloseThunderHelp?.();}}>Recommencer l’entraînement</button> : null}
+        {mode === "learn" ? <button className="secondary-action" type="button" onClick={() => {if(gameId==="clear-the-dungeon"){setGrimRestart(true);return;}setTutorialRun(v => v + 1);if(immersiveBoard)onCloseThunderHelp?.();}}>Recommencer l’entraînement</button> : null}
         <button className="secondary-action" type="button" aria-expanded={showRules} onClick={() => {if(gameId==="clear-the-dungeon")playGrimSound("button");if(gameId==="loot-the-loop")playMidnightSound("page");setShowRules(v => !v);}}>
           {showRules ? "Masquer les règles" : gameId==="gridcannon"?"Règles":"Consulter les règles"}
         </button>
@@ -95,6 +97,7 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
         <MidnightSyndicateBoard language={language} hintsEnabled={hintsEnabled} /> : gameId === "card-capture" ? <SkydeckBoard language={language} hintsEnabled={hintsEnabled} paused={thunderHelp} onManualPage={setSkyPage} /> : <ThunderfighterBoard missionRequest={missionRequest} onMissionExit={onMissionExit} language={language} hintsEnabled={false} />}
       </Suspense>
     </>}
+    {grimRestart?<GrimDelveConfirm title={language==="fr"?"Recommencer l’entraînement ?":"Restart practice?"} confirmLabel={language==="fr"?"Recommencer":"Restart"} cancelLabel={language==="fr"?"Continuer":"Continue"} onCancel={()=>setGrimRestart(false)} onConfirm={()=>{setGrimRestart(false);setTutorialRun(v=>v+1);closeHelp();}}><p>{language==="fr"?"La progression de cet exercice sera perdue. Vos parties enregistrées restent intactes.":"Current practice progress will be lost. Your saved games remain unchanged."}</p></GrimDelveConfirm>:null}
     {saveWarning ? <p role="status" className="help-note">Les préférences ne peuvent pas être mémorisées sur cet appareil ; votre choix fonctionne pour cette visite.</p> : null}
     {mode === null ? <button className="back-link" type="button" aria-expanded={showRules} onClick={() => {if(gameId==="clear-the-dungeon")playGrimSound("button");setShowRules(v => !v);}}>{showRules ? "Masquer les règles" : "Lire les règles avant de choisir"}</button> : null}
     {mode === null && showRules ? <Rulebook gameId={gameId} language={language} /> : null}
