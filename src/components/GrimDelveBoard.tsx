@@ -115,8 +115,9 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
   }
   async function abandon(){
     if(busy||lock.current||!session.current||state?.outcome!=="in-progress")return;
+    if(tutorial){onReplayTutorial?.();return;}
     lock.current=true;setBusy(true);
-    try{const result=await session.current.abandon();if(result.accepted){setLegal([]);setSelected(null);setGrimFinished(true);if(tutorial){onReplayTutorial?.();}else{setState(result.state);onExit?.();}}else setNotice(language==="fr"?"Abandon refusé.":"Abandon rejected.");}
+    try{const result=await session.current.abandon();if(result.accepted){setLegal([]);setSelected(null);setGrimFinished(true);setState(result.state);onExit?.();}else setNotice(language==="fr"?"Abandon refusé.":"Abandon rejected.");}
     catch(error){setNotice(storageRecoveryMessage(error,"write"));}
     finally{lock.current=false;setBusy(false);}
   }
