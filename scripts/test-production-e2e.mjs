@@ -1456,11 +1456,57 @@ async function grimSanctuaryScreens(){
  console.log("Grim Delve sanctuary: rates, 8 viewports, FR/EN, relic geometry, motion and offline");
 }
 
+async function grimManualMatrix(){
+ const sizes=[[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[1024,768],[1920,1080]];
+ const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots/grim-manual",{recursive:true});
+ const failures=[];
+ for(const locale of ["fr","en"])for(const [width,height] of sizes){
+  const context=await browser.newContext({locale:locale==="fr"?"fr-FR":"en-US",viewport:{width,height},reducedMotion:"reduce"});
+  try{
+   await context.addInitScript(lang=>localStorage.setItem("cardforge.language.v1",lang),locale);
+   const page=await context.newPage();await page.goto(HOST+"#game/clear-the-dungeon/rules");
+   const book=page.locator(".gdm-book");await book.waitFor();await page.evaluate(()=>document.fonts.ready);
+   assert.equal(await book.locator(".gdm-toc button").count(),8);
+   await book.locator(".gdm-toc button").first().click();
+   for(let n=1;n<=24;n++){
+    await book.locator('.gdm-page-body[data-page="'+n+'"]').waitFor();
+    try{
+     await book.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+     const issues=await book.evaluate(root=>{
+      const result=[],rect=n=>n.getBoundingClientRect(),within=(a,b)=>a.left>=b.left-1&&a.right<=b.right+1&&a.top>=b.top-1&&a.bottom<=b.bottom+1;
+      const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+      const paper=root.querySelector(".gdm-paper"),visual=root.querySelector(".gdm-visual"),copy=root.querySelector(".gdm-copy"),title=root.querySelector("h2"),pageNo=root.querySelector(".gdm-page-no");
+      if(overlap(rect(visual),rect(copy)))result.push("visual/copy overlap");
+      for(const el of visual.querySelectorAll("figure,.gdm-diagram-label,.gdm-good,.gdm-bad,.gdm-placeholder,.gdm-flow,.gdm-diagram>small")){
+       if(!within(rect(el),rect(visual)))result.push("visual overflow: "+el.textContent);
+       if(overlap(rect(el),rect(copy))||overlap(rect(el),rect(title)))result.push("content overlap: "+el.textContent);
+      }
+      for(const el of root.querySelectorAll("h2,.gdm-rule,.gdm-tip,.gdm-takeaway,figcaption,.gdm-page-no,.gdm-nav button")){
+       if(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2)result.push("text overflow: "+el.textContent);
+       if(el.closest(".gdm-paper")&&!within(rect(el),rect(paper)))result.push("paper overflow: "+el.textContent);
+       if(!within(rect(el),{left:0,top:0,right:innerWidth,bottom:innerHeight}))result.push("viewport overflow: "+el.textContent);
+      }
+      if(overlap(rect(copy),rect(pageNo)))result.push("copy/pagination overlap");
+      for(const el of root.querySelectorAll(".gdm-card-picture"))if(rect(el).width<30||rect(el).height<40)result.push("card too small");
+      if(document.documentElement.scrollHeight>innerHeight+2||document.documentElement.scrollWidth>innerWidth+2)result.push("document scroll");
+      return result;
+     });
+     assert.deepEqual(issues,[]);
+    }catch(error){failures.push({locale,width,height,page:n,error:String(error)});}
+    await page.screenshot({path:"ux-screenshots/grim-manual/"+locale+"-"+width+"x"+height+"-"+String(n).padStart(2,"0")+".png",animations:"disabled"});
+    if(n<24)await book.locator(".gdm-nav button").last().click();
+   }
+  }finally{await context.close();}
+ }
+ assert.deepEqual(failures,[],"Grim Delve manual matrix: 384 configurations");
+}
+
 try{
   await waitForServer();
   browser=await chromium.launch({headless:true});
   await coldOfflineGameChunks();
   await grimSanctuaryScreens();
+  await grimManualMatrix();
   await skydeckStatisticsScreens();
   await thunderfighterStatisticsScreens();
   await midnightStatisticsScreens();
