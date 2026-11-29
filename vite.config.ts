@@ -19,7 +19,7 @@ function offlineBuild(): Plugin {
       for(const path of originals) files.push({path,content:createHash("sha256").update(readFileSync("public/"+path)).digest("hex")});
       const manual = readdirSync("public/assets/manual",{recursive:true,encoding:"utf8"}).filter(p=>/\.(png|svg)$/.test(p)).map(p=>"assets/manual/"+p.replaceAll("\\","/"));
       for(const path of manual)files.push({path,content:createHash("sha256").update(readFileSync("public/"+path)).digest("hex")});
-      const audio = readdirSync("public/assets/audio/skydeck",{recursive:true,encoding:"utf8"}).filter(p=>p.endsWith(".wav")).map(p=>"assets/audio/skydeck/"+p.replaceAll("\\","/"));
+      const audio = readdirSync("public/assets/audio",{recursive:true,encoding:"utf8"}).filter(p=>p.endsWith(".wav")).map(p=>"assets/audio/"+p.replaceAll("\\","/"));
       for(const path of audio)files.push({path,content:createHash("sha256").update(readFileSync("public/"+path)).digest("hex")});
       const fontLicences = readdirSync("public/licenses/fonts").filter(p=>p.endsWith(".txt")).map(p=>"licenses/fonts/"+p);
       for(const path of fontLicences) files.push({path,content:createHash("sha256").update(readFileSync("public/"+path)).digest("hex")});
