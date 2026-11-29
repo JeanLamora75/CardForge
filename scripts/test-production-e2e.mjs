@@ -1021,6 +1021,21 @@ async function journey(locale,mobile){
         if(scenario==='replacement')assert.equal(after.state.phase,'replacement-draw');
         await offline.reload();await tf.locator('.thunder-battlefield[data-ready=true]').waitFor();assert.deepEqual(await readSaved(offline,'gridcannon'),after);
       }
+      // A unique officer destination is automatic, but Undo restores manual control.
+      {
+        const grid=[['hearts-2'],['spades-10'],['hearts-4'],['hearts-5'],['hearts-6'],['hearts-7'],['hearts-8'],['hearts-9'],['diamonds-10']];
+        const officer='spades-11',used=new Set([...grid.flat(),officer]);
+        const fixture={...tfSave,sessionId:tfSave.sessionId+'-auto-officer',state:{...tfSave.state,phase:'initial-figures',outcome:'in-progress',grid,figureSlots:Array(12).fill(null),pendingNumeric:null,pendingFigures:[officer],defeatedFigures:[],drawPile:ids.filter(id=>!used.has(id)),specialReserve:[],spentSpecials:[],armorCards:[],lastShot:[],searchBuffer:[],placingFromSearch:false,replacementSlot:null,replacementUsed:false,victoryScore:null,lossReason:null}};
+        await offline.evaluate(async fixture=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('cardforge',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});try{await new Promise((resolve,reject)=>{const tx=db.transaction('sessions','readwrite');tx.objectStore('sessions').put(fixture);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{db.close();}},fixture);
+        await offline.reload();
+        await tf.locator('.thunder-slot[data-tf-index="1"] .tf-tactical[data-card-id="spades-11"]').waitFor();
+        const after=await readSaved(offline,'gridcannon');assert.equal(after.state.figureSlots[1],officer);assert.equal(after.state.pendingFigures.length,0);
+        await interact(offline,tf.locator('.tf-critical-cancel'),mobile);
+        await tf.locator('.tf-current-card .tf-tactical[data-card-id="spades-11"]').waitFor();
+        await offline.waitForTimeout(1000);assert.deepEqual((await readSaved(offline,'gridcannon')).state,fixture.state);
+        await interact(offline,tf.locator('.tf-target[data-target-kind="sector"][data-target-index="1"]'),mobile);
+        await tf.locator('.thunder-slot[data-tf-index="1"] .tf-tactical[data-card-id="spades-11"]').waitFor();
+      }
       // A saturated grid without tactical equipment must still allow withdrawal.
       {
         const grid=Array.from({length:9},(_,i)=>['hearts-'+(i+2)]);
