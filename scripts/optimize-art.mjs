@@ -4,6 +4,7 @@ import {availableParallelism} from "node:os";
 import {dirname,resolve} from "node:path";
 import {createHash} from "node:crypto";
 import sharp from "sharp";
+import {prepareMidnightModules} from "./midnight-modular-art.mjs";
 import {sha256,cachedArtMatches,boundedMap} from "./startup-state.mjs";
 const cachePath=".cardforge-cache/art.json";
 let previous={};try{previous=JSON.parse(readFileSync(cachePath,"utf8"));}catch{try{previous=JSON.parse(readFileSync("node_modules/.cache/cardforge-art.json","utf8"));}catch{}}
@@ -39,6 +40,7 @@ await boundedMap(manifest,concurrency,async item=>{
  console.log(item.path+" -> "+buffer.length+" bytes");
 });
 
+await prepareMidnightModules();
 await mkdir(dirname(cachePath),{recursive:true});
 await writeFile(cachePath+".tmp",JSON.stringify(next));
 await rename(cachePath+".tmp",cachePath);

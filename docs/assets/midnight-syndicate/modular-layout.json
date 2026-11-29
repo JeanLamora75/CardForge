@@ -1,0 +1,57 @@
+{
+  "source": "public/assets/boards/midnight-syndicate/portrait.png",
+  "sourceDimensions": [
+    941,
+    1672
+  ],
+  "referenceDimensions": [
+    928,
+    1648
+  ],
+  "sourceSha256": "eb38ee03eb0f4107e050fc4e22375cae156a9e5f4f45c3e51f6dc3ebed1a8941",
+  "crops": {
+    "header": [
+      77,
+      0,
+      774,
+      196
+    ],
+    "counter-frame": [
+      78,
+      193,
+      773,
+      99
+    ],
+    "route-frame": [
+      80,
+      301,
+      171,
+      1141
+    ],
+    "play-frame": [
+      258,
+      299,
+      593,
+      1143
+    ],
+    "city": [
+      275,
+      319,
+      552,
+      555
+    ],
+    "texture": [
+      360,
+      1010,
+      340,
+      340
+    ],
+    "bottom": [
+      79,
+      1445,
+      771,
+      166
+    ]
+  },
+  "note": "Coordinates in the provided portrait reference; scaled to original repository dimensions. Landscape reuses independent frame modules, not a stretched portrait composite."
+}

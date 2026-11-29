@@ -143,3 +143,64 @@
 
 /* Route selection is explicit, with a visible moving marker and no hidden identity disclosure. */
 .ms-route-preview{flex:none;display:flex;align-items:center;gap:4px;padding:3px 5px;background:#102e32;border:1px solid #d4ad67;border-radius:5px;color:#ffe2a6;font-size:clamp(.65rem,2vw,.85rem);line-height:1.1}.ms-route-preview>div{flex:1;min-width:0;display:grid;gap:2px}.ms-route-preview span{overflow-wrap:anywhere}.ms-route-preview button{flex:none;width:44px;min-height:44px;padding:0;background:#183a3b;border:1px solid #bc9857;border-radius:4px;color:#ffe3aa;font-size:1.4rem}.ms-route-tip{flex:none;margin:0;text-align:center;font-size:clamp(.62rem,1.8vw,.8rem);line-height:1.1;color:#e8c98c}.ms-route-stop.ms-traversed:before{width:3px;background:#e3b76c}.ms-route-stop.ms-route-cursor{outline:2px solid #fff0bb;box-shadow:inset 0 0 12px #e7b75b77;background:#a9803b55}.ms-route-stop.ms-route-cursor .ms-route-node{filter:brightness(1.9) drop-shadow(0 0 4px #ffe2a0)}.ms-route-number{display:block;color:#fff0bf;font-weight:800}.ms-command-page .ms-decision-action[aria-pressed=true]{outline:2px solid #ffdc91;outline-offset:-3px;background:#82663144}.ms-command-page .ms-decision-action[aria-disabled=true]{opacity:.8}.ms-route[data-preview=true]{overflow-anchor:none}.ms-route-preview[data-ready=true]{border-color:#f9d58d}@media(orientation:landscape) and (max-height:430px){.ms-route-preview{font-size:.62rem;padding:1px 3px}.ms-route-tip{font-size:.6rem}}
+
+/* Independent Art Deco niches: the geometry owns the artwork, not the reverse. */
+.ms-command-page{--ms-edge:clamp(6px,1.3vw,15px);--ms-gap:clamp(4px,1vw,12px);--ms-frame:clamp(5px,1vw,12px);--ms-route-width:clamp(66px,23%,180px);--ms-ornament:clamp(5px,1.2dvh,13px)}
+.shell.ms-command-surface .ms-command-page{max-width:none}
+.ms-command-page .ms-header{box-sizing:border-box;min-height:48px;height:clamp(48px,8dvh,82px);padding-inline:var(--ms-edge);background:linear-gradient(90deg,#07191d 0%,#07191d30 30%,#07191d30 70%,#07191d 100%),url("/art/boards/midnight-syndicate/modular/header.webp") center 43% / auto 150% no-repeat,#07191d;overflow:hidden;border-bottom:1px solid #b38d4f}
+.ms-command-page .ms-header h1 img{transform:none;max-width:100%;height:100%;filter:drop-shadow(0 2px 4px #000)}
+.ms-command-page .ms-header button img{transform:scale(1.3)}
+.ms-command-page .ms-board.ms-immersive[data-phase=live]{box-sizing:border-box;min-height:0;min-width:0;padding:var(--ms-edge) var(--ms-edge) calc(var(--ms-edge) + var(--ms-ornament));gap:var(--ms-gap);background:#0a2227}
+.ms-modular-background img{object-fit:cover;opacity:1}
+.ms-command-page .ms-board[data-phase=live]::after{content:"";position:absolute;left:var(--ms-edge);right:var(--ms-edge);bottom:2px;height:var(--ms-ornament);background:url("/art/boards/midnight-syndicate/modular/bottom.webp") center / 100% 100% no-repeat;pointer-events:none}
+.ms-command-page .ms-counters{box-sizing:border-box;padding:2px var(--ms-frame);border:solid transparent;border-width:3px 5px;border-image:url("/art/boards/midnight-syndicate/modular/counter-frame.webp") 12 28 stretch;gap:2px;align-items:center;background:#092329}
+.ms-command-page .ms-counter{height:clamp(44px,5.7dvh,60px);min-height:44px;min-width:0}
+.ms-command-page .ms-live-layout{display:grid;grid-template-columns:var(--ms-route-width) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--ms-gap);flex:1 1 0;min-width:0;min-height:0;align-items:stretch}
+.ms-command-page .ms-route,.ms-command-page .ms-play-niche{box-sizing:border-box;min-width:0;min-height:0;border:var(--ms-frame) solid transparent;border-image-slice:42 20;border-image-repeat:stretch;background-clip:padding-box}
+.ms-command-page .ms-route{grid-column:1;grid-row:1;overflow:auto hidden;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;overscroll-behavior:contain;border-image-source:url("/art/boards/midnight-syndicate/modular/route-frame.webp");background:#0b292d;padding:2px;clip-path:inset(0);border-radius:0}
+.ms-command-page .ms-route-stop{padding:3px 1px 5px;grid-template-columns:10px minmax(0,1fr);gap:2px}
+.ms-command-page .ms-route-stop::before{left:5px}
+.ms-command-page .ms-route-node{width:10px;height:10px}
+.ms-command-page .ms-route .ms-card{max-width:clamp(45px,14vw,112px);width:100%;aspect-ratio:392/552}
+.ms-command-page .ms-route-stop small{overflow-wrap:anywhere;font-size:clamp(.54rem,1.5vw,.75rem)}
+.ms-command-page .ms-play-niche{grid-column:2;grid-row:1;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:var(--ms-gap);padding:clamp(3px,.7vw,8px);border-image-source:url("/art/boards/midnight-syndicate/modular/play-frame.webp");background:linear-gradient(#081d2250,#081d22c9 75%),url("/art/boards/midnight-syndicate/modular/city.webp") center top / 100% auto no-repeat,#0b292d;overflow:hidden}
+.ms-command-page .ms-play-niche .ms-exploration,.ms-command-page .ms-play-niche .ms-controls{padding:0;gap:clamp(2px,.6dvh,6px);background:none;border-radius:0;overflow:hidden}
+.ms-command-page .ms-play-niche .ms-controls{display:flex;flex-direction:column;justify-content:end}
+.ms-command-page .ms-play-niche h3{flex:none;min-height:20px;padding:2px 3px;font-size:clamp(.68rem,2vw,1rem)}
+.ms-command-page .ms-play-niche .ms-decisions{gap:clamp(3px,.8vw,10px);flex:1 1 0;min-height:0}
+.ms-command-page .ms-play-niche .ms-decision{box-sizing:border-box;padding:clamp(2px,.6vw,6px);gap:clamp(2px,.6dvh,5px);border-color:#aa894b99;grid-template-rows:auto minmax(0,1fr) auto auto}
+.ms-command-page .ms-play-niche .ms-decision-identity{grid-template-rows:auto minmax(0,1fr);gap:2px;overflow:hidden}
+.ms-command-page .ms-play-niche .ms-decision-medallion{width:clamp(23px,4.2dvh,46px);font-size:clamp(.95rem,2.5dvh,1.55rem)}
+.ms-command-page .ms-play-niche .ms-decision-art{min-height:0;max-height:100%;width:100%;height:100%;object-fit:contain}
+.ms-command-page .ms-play-niche .ms-decision-copy{font-size:clamp(.67rem,1.9vw,.95rem);line-height:1.12}
+.ms-command-page .ms-play-niche .ms-decision-position{font-size:clamp(.62rem,1.7vw,.83rem)}
+.ms-command-page .ms-play-niche .ms-decision-action,.ms-command-page .ms-play-niche .ms-decision-effect{min-height:44px;padding:3px;font-size:clamp(.65rem,1.8vw,.95rem)}
+.ms-command-page .ms-play-niche .ms-actions{grid-auto-rows:44px}
+.ms-command-page .ms-play-niche .ms-actions button{min-height:44px}
+.ms-command-page .ms-play-niche .ms-notes{height:clamp(46px,13dvh,146px);flex:none;gap:clamp(3px,1vw,12px);padding:0}
+.ms-command-page .ms-play-niche .ms-notes .ms-card{height:100%;width:auto;max-width:30%;object-fit:contain}
+.ms-command-page .ms-play-niche .ms-route-preview{padding:2px 3px;min-height:44px}
+.ms-command-page .ms-play-niche .ms-route-preview button{width:44px;min-height:44px}
+.ms-command-page .ms-play-niche .ms-route-tip{font-size:clamp(.62rem,1.6vw,.8rem)}
+.ms-command-page .ms-board[data-drop-valid=true] .ms-exploration,.ms-command-page .ms-board[data-drag="return-to-path"] .ms-exploration{outline-offset:-2px}
+@media(orientation:landscape){
+ .ms-command-page{--ms-route-width:clamp(75px,17%,215px)}
+ .ms-command-page .ms-play-niche{grid-template-columns:minmax(0,1fr) minmax(90px,25%);grid-template-rows:minmax(0,1fr)}
+ .ms-command-page .ms-play-niche .ms-controls{justify-content:center}
+ .ms-command-page .ms-play-niche .ms-notes{flex:1 1 0;min-height:0;height:auto;max-height:100%;display:flex;flex-direction:column;align-items:center}
+ .ms-command-page .ms-play-niche .ms-notes .ms-card{height:auto;width:min(72%,82px);max-width:none;max-height:30%;aspect-ratio:392/552}
+}
+@media(max-height:660px) and (orientation:portrait){
+ .ms-command-page{--ms-edge:4px;--ms-gap:3px;--ms-frame:4px;--ms-ornament:5px;--ms-route-width:clamp(62px,23%,100px)}
+ .ms-command-page .ms-header{height:48px}
+ .ms-command-page .ms-play-niche .ms-notes{height:clamp(45px,10dvh,68px)}
+ .ms-command-page .ms-play-niche .ms-decision-copy{font-size:.67rem}
+ .ms-command-page .ms-play-niche .ms-decision-copy p{margin-top:2px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .ms-command-page{--ms-edge:4px;--ms-gap:3px;--ms-frame:4px;--ms-ornament:4px}
+ .ms-command-page .ms-header{height:48px}
+ .ms-command-page .ms-play-niche .ms-decision-copy{font-size:.67rem}
+ .ms-command-page .ms-play-niche .ms-decision-medallion{width:23px}
+}
+.ms-command-page .ms-board[data-ms-debug=true] [data-ms-zone]{outline:1px dashed #72e8dd;outline-offset:-1px}

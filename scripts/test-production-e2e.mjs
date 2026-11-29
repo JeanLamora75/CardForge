@@ -514,6 +514,17 @@ async function journey(locale,mobile){
            assert.equal(await page.locator('.ms-notes .ms-card').count(),3);
            assert.equal(await page.locator('.ms-footer').count(),0);
            assert.equal(await page.locator('.ms-counter-link').count(),3);
+           assert.ok(await page.evaluate(()=>{
+             const rect=n=>n.getBoundingClientRect(),layout=document.querySelector('[data-ms-zone="layout"]'),route=document.querySelector('[data-ms-zone="route"]'),play=document.querySelector('[data-ms-zone="play"]');
+             const within=(a,b)=>a.left>=b.left-1&&a.top>=b.top-1&&a.right<=b.right+1&&a.bottom<=b.bottom+1;
+             const l=rect(layout),r=rect(route),p=rect(play);
+             return within(r,l)&&within(p,l)&&Math.abs(r.top-p.top)<=1&&Math.abs(r.bottom-p.bottom)<=1&&r.right<=p.left+1&&[...play.querySelectorAll('.ms-exploration,.ms-controls,.ms-decision,.ms-decision-action,.ms-notes .ms-card')].every(n=>within(rect(n),p))&&play.scrollHeight<=play.clientHeight+1;
+           }),'Midnight modular niches must share height and contain all controls');
+           const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots/midnight-layout",{recursive:true});
+           const board=page.locator('.ms-board');await board.evaluate(n=>n.setAttribute('data-ms-debug','true'));
+           await page.screenshot({path:"ux-screenshots/midnight-layout/"+locale+"-"+(mobile?"touch":"desktop")+"-"+viewport.width+"x"+viewport.height+"-zones.png"});
+           await board.evaluate(n=>n.removeAttribute('data-ms-debug'));
+
            for(const target of ['route','loot','evidence']){
              await page.locator('.ms-counter-link[data-inspection="'+target+'"]').click();
              const dossier=page.locator('.ms-dossier[open]');await dossier.waitFor();
