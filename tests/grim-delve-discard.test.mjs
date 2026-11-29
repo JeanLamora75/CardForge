@@ -21,3 +21,5 @@ test("non-discard actions never request discard confirmation",()=>{
  const state=grimDelveEngine.createInitialState({seed:42});
  assert.equal(grimDiscardPreview(state,{type:"end-hand"}).confirm,false);
 });
+
+test("abandoned expedition is valid but offers no legal actions",()=>{const state={...grimDelveEngine.createInitialState({seed:42}),phase:"finished",outcome:"abandoned"};assert.equal(grimDelveEngine.validateState(state).valid,true);assert.deepEqual(grimDelveEngine.getLegalActions(state),[]);assert.equal(grimDelveEngine.getVictoryScore(state),null);});
