@@ -5,4 +5,4 @@ Source de vérité produit : `docs/cadrage.md`. Le code métier ne dépend pas d
 Rangement obligatoire pour tous les agents : voir `docs/repository-layout.md`. Aucun lot graphique ne doit ajouter de README, manifeste ou aperçu à la racine. Murat vérifie la liste des fichiers racine en CI.
 
 ## Livraison graphique obligatoire
-Tous les agents appliquent [CF-QUAL-01 à 32](docs/sally-quality-rules.md). Branche de validation, tests exécutés, captures examinées et rapport de recette avant main. Si preuve absente : bloqué, pas de publication UI. Cette règle prévaut sur toute ancienne consigne de publication directe.
+Tous les agents appliquent [CF-QUAL-01 à 32](docs/sally-quality-rules.md). Branche de validation facultative. Publication directe sur main autorisée par le porteur, même si la recette reste incomplète. Exécuter les contrôles accessibles et déclarer explicitement les preuves manquantes ; ne jamais prétendre à une validation non effectuée.
