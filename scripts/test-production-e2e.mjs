@@ -502,7 +502,7 @@ async function journey(locale,mobile){
          assert.equal(await page.locator('.ms-header').count(),1);
          assert.equal(await page.locator('.topbar').count(),0);
          const originalViewport=page.viewportSize();
-         for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+         for(const viewport of [{width:320,height:568},{width:360,height:640},{width:390,height:844},{width:412,height:915},{width:768,height:1024},{width:844,height:390},{width:1024,height:768},{width:1920,height:1080}]){
            await page.setViewportSize(viewport);
            assert.ok(await page.evaluate(()=>{
              const route=document.querySelector('.ms-route');
@@ -515,7 +515,7 @@ async function journey(locale,mobile){
            assert.equal(await page.locator('.ms-footer').count(),0);
            assert.equal(await page.locator('.ms-counter-link').count(),3);
            assert.ok(await page.evaluate(()=>{
-             const rect=n=>n.getBoundingClientRect(),layout=document.querySelector('[data-ms-zone="layout"]'),route=document.querySelector('[data-ms-zone="route"]'),play=document.querySelector('[data-ms-zone="play"]');
+             const rect=n=>n.getBoundingClientRect(),layout=document.querySelector('[data-ms-zone="layout"]'),route=document.querySelector('.ms-route-niche'),play=document.querySelector('[data-ms-zone="play"]');
              const within=(a,b)=>a.left>=b.left-1&&a.top>=b.top-1&&a.right<=b.right+1&&a.bottom<=b.bottom+1;
              const l=rect(layout),r=rect(route),p=rect(play);
              return within(r,l)&&within(p,l)&&Math.abs(r.top-p.top)<=1&&Math.abs(r.bottom-p.bottom)<=1&&r.right<=p.left+1&&[...play.querySelectorAll('.ms-exploration,.ms-controls,.ms-decision,.ms-decision-action,.ms-notes .ms-card')].every(n=>within(rect(n),p))&&play.scrollHeight<=play.clientHeight+1;
@@ -524,6 +524,16 @@ async function journey(locale,mobile){
            const board=page.locator('.ms-board');await board.evaluate(n=>n.setAttribute('data-ms-debug','true'));
            await page.screenshot({path:"ux-screenshots/midnight-layout/"+locale+"-"+(mobile?"touch":"desktop")+"-"+viewport.width+"x"+viewport.height+"-zones.png"});
            await board.evaluate(n=>n.removeAttribute('data-ms-debug'));
+           assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.ms-route-niche,.ms-play-niche,.ms-counters')].every(n=>getComputedStyle(n).borderImageSource==='none')));
+           assert.equal(await page.locator('.ms-frame-corner').count(),8);
+           const frameGeometry=()=>page.locator('.ms-route-niche,.ms-play-niche,.ms-counters').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height,getComputedStyle(n).borderImageSource];}));
+           const stable=await frameGeometry();
+           await page.locator('.ms-route').evaluate(n=>n.scrollTop=200);
+           await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+           assert.deepEqual(await frameGeometry(),stable,'frames must not move during route scroll');
+           await page.locator('.ms-route').evaluate(n=>n.scrollTop=0);
+           await page.screenshot({path:"ux-screenshots/midnight-layout/"+locale+"-"+(mobile?"touch":"desktop")+"-"+viewport.width+"x"+viewport.height+"-clean.png"});
+
 
            for(const target of ['route','loot','evidence']){
              await page.locator('.ms-counter-link[data-inspection="'+target+'"]').click();
@@ -697,6 +707,9 @@ async function journey(locale,mobile){
           await page.screenshot({path:'ux-screenshots/ms-decision-'+locale+'-'+(mobile?'touch':'desktop')+'-'+viewport.width+'.png'});
         }
         await page.setViewportSize({width:390,height:844});
+        await page.locator('.ms-route').evaluate(n=>n.scrollTop=400);
+        await page.reload();await page.locator('.ms-decision-action').first().waitFor();
+        assert.equal(await page.locator('.ms-route').evaluate(n=>n.scrollTop),0,'resume must show current position');
         assert.equal(await page.locator('.ms-decision-action').count(),2);
         assert.deepEqual(await page.locator('.ms-decision-action').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.distance))),[2,3]);
         assert.equal(await page.locator('.ms-actions [data-action="look-around"]').count(),0);
@@ -1537,7 +1550,7 @@ async function grimSanctuaryScreens(){
     assert.equal(await page.locator('[data-stat="rate"]').textContent(),rate===null?"—":new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:1}).format(rate));
     assert.equal(Number(await page.locator(".gds-gem").getAttribute("data-fill")),rate??0);
     assert.equal(await page.locator(".gds-gem-lit").count(),rate>0?1:0);
-    if(rate>0)assert.equal(await page.locator(".gds-gem-lit").evaluate(n=>parseFloat(n.style.clipPath.slice(6))),100-rate*100);
+    if(rate>0)assert.ok(Math.abs(await page.locator(".gds-gem-lit").evaluate(n=>parseFloat(n.style.clipPath.slice(6)))-(100-rate*100))<0.001,'CSSOM percent serialization tolerance');
     for(const [key,value] of Object.entries({won,lost,abandoned,total:won+lost+abandoned}))assert.equal(await page.locator('[data-stat="'+key+'"]').textContent(),new Intl.NumberFormat(locale).format(value));
    }
    const {mkdirSync}=await import("node:fs");mkdirSync("ux-screenshots",{recursive:true});

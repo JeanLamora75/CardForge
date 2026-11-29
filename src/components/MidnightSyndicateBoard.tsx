@@ -3,7 +3,7 @@ import { visibleMidnightNarrative } from "../application/midnight-narratives.ts"
 import { visibleMidnightArt } from "../application/midnight-card-art.ts";
 import type { Locale } from "../i18n/language.ts";
 import "./../midnight-syndicate.css";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createIndexedDbGameStorage } from "../adapters/indexeddb-game-storage.ts";
 import type { PersistentGameSession } from "../application/persistent-game-session.ts";
 import { makeMidnightSyndicateSummary } from "../application/game-results.ts";
@@ -27,6 +27,7 @@ function Card({card,language,compact=false,onInspect,onPointerDown,onTransfer,tr
     {item?<><strong className="ms-card-value">{item.value}</strong><img className="ms-card-art" src={art("cards",item.file)} alt="" draggable={false}/><span className="ms-card-name">{item[language]}</span></>:null}
   </Tag>;
 }
+function FrameCorners(){return <span className="ms-frame-corners" aria-hidden="true">{["tl","tr","bl","br"].map(position=><svg key={position} className={"ms-frame-corner ms-corner-"+position} viewBox="0 0 24 24" width="24" height="24"><path d="M1 23V10Q1 1 10 1H23M5 20V11Q5 5 11 5H20" fill="none" stroke="#bf9752" strokeWidth="1.5"/><path d="M8 17V12L12 8H17M1 10L10 1" fill="none" stroke="#e3bc76" strokeWidth="1"/><path d="M2 2L7 2L2 7Z" fill="#e3bc76"/></svg>)}</span>;}
 export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true,onReplayTutorial,language="fr",missionRequest=0,onMissionExit}:{tutorial?:boolean;hintsEnabled?:boolean;onReplayTutorial?:()=>void;language?:Locale;missionRequest?:number;onMissionExit?:()=>void}) {
   const session = useRef<Session|null>(null);
   const lock = useRef(false);
@@ -50,7 +51,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
   const mounted = useRef(false);
   const [movement,setMovement]=useState(0);
   const routeRef=useRef<HTMLElement>(null);
-  useEffect(()=>{if(movement&&routeRef.current)routeRef.current.scrollTo({top:0,behavior:"instant"});},[movement]);
+  useLayoutEffect(()=>{if(state&&routeRef.current)routeRef.current.scrollTo({top:0,behavior:"instant"});},[state,movement]);
   const [inspection,setInspection]=useState<"route"|"loot"|"evidence"|"menu"|"stats"|null>(null);
   const [page,setPage]=useState(0);
   const [confirmAbandon,setConfirmAbandon]=useState(false);
@@ -126,7 +127,7 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       playMidnightAction(command,before,inspectMidnightSyndicate(next));
       setMovement(n=>n+1);
 
-      actionsHeading.current?.focus();
+      actionsHeading.current?.focus({preventScroll:true});
     });
   }
   const view=state?inspectMidnightSyndicate(state):null;
@@ -240,10 +241,10 @@ export default function MidnightSyndicateBoard({tutorial=false,hintsEnabled=true
       <div className="ms-mission-report"><h3>{tr("Rapport d’enquête","Investigation report")}</h3><div className="ms-report-grid">{([[tr("Preuves","Evidence"),evidence.length+"/4","aces"],[tr("Pistes","Leads"),leads.length,"loot"],[tr("Parcours","Route"),view.deck.length,"route"]] as const).map(([label,value,icon])=><div className="ms-report-metric" key={icon}><img src={art("hud","counter-"+icon)} alt=""/><strong>{value}</strong><span>{label}</span></div>)}</div>{summary?.outcome==="win"?<p>{tr("Score","Score")}: {summary.score}</p>:null}{tutorial?<p>{tr("Entraînement sans statistiques","Practice without statistics")}</p>:null}</div>
       <nav className="ms-ending-actions"><button className="ms-replay" type="button" disabled={busy||blocked} onClick={()=>void replay()}><img className="ms-button-skin" src={art("buttons","primary")} alt=""/><span aria-hidden="true">↻</span><span>{initialDeadEnd?tr("Relancer l’enquête","Restart investigation"):tr("Rejouer","Play again")}</span></button>{!tutorial?<button type="button" onClick={()=>setInspection("stats")}><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span aria-hidden="true">▥</span><span>{tr("Statistiques","Statistics")}</span></button>:null}<button type="button" className={tutorial?"ms-return-only":""} onClick={()=>{playMidnightSound("button");onMissionExit?.();}}><img className="ms-button-skin" src={art("buttons","secondary")} alt=""/><span aria-hidden="true">←</span><span>{tr("Retour","Back")}</span></button></nav>
     </div>:state?.outcome!=="abandoned"?<div className="ms-live-layout" data-ms-zone="layout">
-      <aside ref={routeRef} data-ms-zone="route" data-preview={preview!==null?"true":undefined} className="ms-route" aria-label={tr("Parcours","Route")} tabIndex={0}>
+      <div className="ms-route-niche"><FrameCorners/><aside ref={routeRef} data-ms-zone="route" data-preview={preview!==null?"true":undefined} className="ms-route" aria-label={tr("Parcours","Route")} tabIndex={0}>
         {view.deck.map(card=><div key={card.position} data-route-position={card.position} className={"ms-route-stop"+(card.position===0?" ms-current":"")+(card.position===destination?" ms-destination":"")+(preview!==null&&card.position>0&&card.position<=Math.min(preview,routeLength-1)?" ms-traversed":"")+(preview!==null&&card.position===routeStep%routeLength?" ms-route-cursor":"")}><img className="ms-route-node" src={art("effects",card.position===0?"route-node-current":card.position===destination?"route-node-destination":"route-node-neutral")} alt=""/><Card card={card} language={language} compact onInspect={inspectCard} onPointerDown={card.position===0&&canMark?event=>beginDrag(event,card,{type:"mark-path"}):undefined} onTransfer={card.position===0&&canMark?()=>void apply({type:"mark-path"}):undefined} transferLabel={card.position===0&&canMark?markLabel:undefined}/><small data-i18n-ignore>{card.position===0?tr("Position actuelle","Current position"):card.position===destination?tr("Destination","Destination"):"#"+(card.position+1)}{preview!==null&&card.position>0&&card.position<=Math.min(preview,routeLength-1)?<span className="ms-route-number">+{card.position}</span>:null}</small></div>)}
-      </aside>
-      <div className="ms-play-niche" data-ms-zone="play">
+      </aside></div>
+      <div className="ms-play-niche" data-ms-zone="play"><FrameCorners/>
       <section className="ms-exploration" data-ms-zone="exploration">
         <h3 ref={actionsHeading} tabIndex={-1} data-i18n-ignore><img className="ms-heading-skin" src={art("banners","exploration")} alt=""/><span>{tr("Exploration","Exploration")}</span></h3>
         {preview!==null?<div className="ms-route-preview" data-i18n-ignore data-ready={routeReady} role="status"><div><strong>{tr("Trajet","Route")} +{preview} · {routeStep}/{preview}</strong><span>{tr("Destination","Destination")} : {destinationLabel}</span></div><button type="button" aria-label={tr("Annuler le trajet","Cancel route")} onClick={cancelRoute}>×</button></div>:hintsEnabled&&explorationActions.some(a=>a.type==="explore")?<p className="ms-route-tip" data-i18n-ignore>{tr("Choisissez un trajet, puis avancez.","Choose a route, then move.")}</p>:null}
