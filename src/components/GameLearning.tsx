@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { PlayableLearningGame, LearningChoice, LearningPreferences } from "../application/learning.ts";
 import { readLearningPreferences, saveLearningPreferences } from "../application/learning.ts";
+import {playGrimSound} from "../application/grim-delve-audio.ts";
 import type { GrimHelpStatus } from "./GrimDelveBoard.tsx";
 import type { SkydeckManualPage } from "./SkydeckRulebook.tsx";
 import RouteLoading from "./RouteLoading.tsx";
@@ -45,6 +46,7 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
   const helpDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{const node=helpDialog.current;if(!immersiveBoard||!node)return;if(thunderHelp&&!node.open)node.showModal();else if(!thunderHelp&&node.open)node.close();},[thunderHelp,gameId,mode,immersiveBoard]);
   function closeHelp(){
+    if(gameId==="clear-the-dungeon")playGrimSound("close");
     helpDialog.current?.close();
     setShowRules(false);
     onCloseThunderHelp?.();
@@ -62,7 +64,7 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
           {mode === "learn" ? "Jouer librement" : gameId==="gridcannon"?"Tutoriel":"Relancer le tutoriel"}
         </button>
         {mode === "learn" ? <button className="secondary-action" type="button" onClick={() => {setTutorialRun(v => v + 1);if(immersiveBoard)onCloseThunderHelp?.();}}>Recommencer l’entraînement</button> : null}
-        <button className="secondary-action" type="button" aria-expanded={showRules} onClick={() => setShowRules(v => !v)}>
+        <button className="secondary-action" type="button" aria-expanded={showRules} onClick={() => {if(gameId==="clear-the-dungeon")playGrimSound("button");setShowRules(v => !v);}}>
           {showRules ? "Masquer les règles" : gameId==="gridcannon"?"Règles":"Consulter les règles"}
         </button>
         {gameId!=="card-capture"?<label className="learning-hints"><input type="checkbox" checked={hintsEnabled} onChange={() => onHintsChange(!hintsEnabled)} /> Aide contextuelle</label>:null}
@@ -91,7 +93,7 @@ export default function GameLearning({ gameId, language="fr", hintsEnabled, onHi
       </Suspense>
     </>}
     {saveWarning ? <p role="status" className="help-note">Les préférences ne peuvent pas être mémorisées sur cet appareil ; votre choix fonctionne pour cette visite.</p> : null}
-    {mode === null ? <button className="back-link" type="button" aria-expanded={showRules} onClick={() => setShowRules(v => !v)}>{showRules ? "Masquer les règles" : "Lire les règles avant de choisir"}</button> : null}
+    {mode === null ? <button className="back-link" type="button" aria-expanded={showRules} onClick={() => {if(gameId==="clear-the-dungeon")playGrimSound("button");setShowRules(v => !v);}}>{showRules ? "Masquer les règles" : "Lire les règles avant de choisir"}</button> : null}
     {mode === null && showRules ? <Rulebook gameId={gameId} language={language} /> : null}
   </section>;
 }
