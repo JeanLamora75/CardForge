@@ -73,7 +73,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
         const restored = await resumeRegisteredGame(grimDelveEngine, createIndexedDbGameStorage(), options);
         if (cancelled) return;
         session.current = restored ?? null;
-        setGrimFinished(restored?.getState().outcome==="win"||restored?.getState().outcome==="loss");setState(restored?.getState() ?? null);
+        setGrimFinished(!!restored&&restored.getState().outcome!=="in-progress");setState(restored?.getState() ?? null);
         setLegal(restored?.getLegalActions() ?? []);
         setNotice(restored ? "Partie locale restaurée, sans remélanger les cartes." : "Aucune partie enregistrée. Lancez une partie pour ouvrir le plateau.");
       } catch (error) {
@@ -116,7 +116,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
   async function abandon(){
     if(busy||lock.current||!session.current||state?.outcome!=="in-progress")return;
     lock.current=true;setBusy(true);
-    try{const result=await session.current.abandon();if(result.accepted){setLegal([]);setSelected(null);setGrimFinished(true);if(tutorial){onReplayTutorial?.();}else{session.current=null;setState(null);onExit?.();}}else setNotice(language==="fr"?"Abandon refusé.":"Abandon rejected.");}
+    try{const result=await session.current.abandon();if(result.accepted){setLegal([]);setSelected(null);setGrimFinished(true);if(tutorial){onReplayTutorial?.();}else{setState(result.state);onExit?.();}}else setNotice(language==="fr"?"Abandon refusé.":"Abandon rejected.");}
     catch(error){setNotice(storageRecoveryMessage(error,"write"));}
     finally{lock.current=false;setBusy(false);}
   }
@@ -183,6 +183,7 @@ export default function GrimDelveBoard({ tutorial = false, hintsEnabled = true, 
   const showNotice=(active&&temporaryNotice?instruction:notice)||instruction;
   const contextual=actions.filter(action=>action.type==="discard"||action.type==="take-back");
   const contextAction=contextual[0];
+  if(state?.outcome==="abandoned")return <section className="grim-board" data-i18n-ignore><h2>{language==="fr"?"Expédition abandonnée":"Expedition abandoned"}</h2><button type="button" className="primary-action" disabled={busy} onClick={()=>void replay()}>{language==="fr"?"Nouvelle expédition":"New expedition"}</button></section>;
   if(state&&(state.outcome==="win"||state.outcome==="loss"))return <GrimDelveResult state={state} language={language} tutorial={tutorial} busy={busy} onReplay={()=>void replay()}/>;
   return <section className="grim-board" data-compact={!!state&&state.outcome==="in-progress"&&!tutorial} aria-labelledby="grim-heading">
     <h2 id="grim-heading" className="gd-sr-only">Grim Delve · Plateau de jeu</h2>
